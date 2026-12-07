@@ -1,1 +1,19 @@
-
+{
+  "name": "paper-bot-backend",
+  "version": "1.1.0",
+  "description": "Backend for the AI paper trading bot: WhatsApp Cloud API, webhook and API manager",
+  "main": "server.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}
