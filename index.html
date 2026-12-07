@@ -63,9 +63,9 @@ label{display:block;font-size:12px;color:var(--m);margin:8px 0 3px}input,select{
 <label>Stop-loss value (ATR multiple / points / %)</label><input id="cSlV" type="number" step="0.1">
 <label>Target type</label><select id="cTpT"><option value="rr">Risk-reward based</option><option value="fixed">Fixed points</option><option value="pct">Percentage</option></select>
 <label>Target value (points / %, ignored for risk-reward)</label><input id="cTpV" type="number" step="0.1">
-<label>Risk-reward preset</label><select id="cRrS"><option value="1">1:1</option><option value="1.5">1:1.5</option><option value="2">1:2</option><option value="3">1:3</option><option value="4">1:4</option><option value="">Custom</option></select>
+<label>Risk-reward preset</label><select id="cRrS"><option value="1">1:1</option><option value="1.5">1:1.5</option><option value="2">1:2</option><option value="2.5">1:2.5</option><option value="3">1:3</option><option value="4">1:4</option><option value="">Custom</option></select>
 <label>Risk-reward ratio (1 : x). Trades below 1:2 are always skipped.</label><input id="cRr" type="number" step="0.1">
-<label>Trailing stop-loss / profit protection</label><select id="cTrail"><option value="1">On</option><option value="0">Off</option></select>
+<label>Profit protection (move stop-loss to lock profit)</label><select id="cTrail"><option value="1">On</option><option value="0">Off</option></select><label>Target extension (needs locked profit and volume)</label><select id="cTe"><option value="1">On</option><option value="0">Off</option></select><label>Max target extensions</label><input id="cTmax" type="number"><label>Max consecutive losses</label><input id="cMcl" type="number"><label>Cooldown after a loss (minutes)</label><input id="cCool" type="number"><label>Max capital exposure %</label><input id="cMexp" type="number"><div class="note">With target type "Risk-reward based", the engine applies exactly the ratio shown above. Below 1:2 is allowed but not recommended.</div>
 <label>Square-off intraday positions at (IST, HH:MM)</label><input id="cSq" placeholder="15:15">
 <p><button class="pri" id="saveCfg">Save risk settings</button></p><div class="note" id="cfgRes">Live trading is LOCKED. It needs a backend broker adapter and passed tests.</div></div>
 <div class="card"><h2>Backend connection</h2>
@@ -74,7 +74,7 @@ label{display:block;font-size:12px;color:var(--m);margin:8px 0 3px}input,select{
 <div class="card"><h2>Universal API manager</h2>
 <div class="note">Secrets are never kept in the browser; they go only to your backend. Each provider also needs a backend adapter before it can supply data or orders. Test only checks the server answers. Failover: for the same category the backend tries the lowest priority number first.</div>
 <label>Category</label><select id="aCat"></select><label>Provider</label><select id="aProv"></select>
-<label>API name</label><input id="aName"><label>Base URL</label><input id="aBase"><label>WebSocket URL</label><input id="aWs"><label>Documentation URL</label><input id="aDoc"><label>Client ID</label><input id="aCid"><label>Priority (1 = first)</label><input id="aPri" type="number" value="1">
+<label>API name</label><input id="aName"><label>Base URL</label><input id="aBase"><label>WebSocket URL</label><input id="aWs"><label>Documentation URL</label><input id="aDoc"><label>Client ID</label><input id="aCid"><label>Priority (1 = first)</label><input id="aPri" type="number" value="1"><label>Rate limit (requests per minute)</label><input id="aRl" type="number"><label>Authentication method</label><select id="aAuth"><option>Bearer token</option><option>API key header</option><option>Key in URL</option><option>None</option></select>
 <label>API key</label><input id="aKey" type="password"><label>API secret</label><input id="aSec" type="password"><label>Access token</label><input id="aTok" type="password"><label>Additional headers (JSON)</label><input id="aHdr">
 <p><button class="pri" id="aSave">Save API</button></p><div class="note" id="aRes"></div><div id="apiL"></div></div>
 <div class="card"><h2>WhatsApp notifications</h2>
@@ -82,7 +82,7 @@ label{display:block;font-size:12px;color:var(--m);margin:8px 0 3px}input,select{
 <label>Access token / verify token</label><input disabled placeholder="Set on backend as environment variables">
 <label>Send notifications</label><select id="cWa"><option value="1">Enabled</option><option value="0">Disabled</option></select>
 <div class="note" style="margin-top:6px">Webhook URL for Meta: <b id="whu"></b><br>You must opt in by messaging your business number first; outside 24 hours Meta needs an approved template (set WA_TEMPLATE on the backend).</div>
-<p><button class="pri" id="saveSet">Save</button> <button id="waTest">Send test message</button></p></div>
+<p><button class="pri" id="saveSet">Save</button> <button id="waTest">Send test message</button></p><h2>Notification log</h2><div class="log" id="nlog"></div></div>
 <div class="card"><h2>WhatsApp command console (local test)</h2>
 <div class="note">Runs commands inside this page: START STOP STATUS SCAN POSITIONS PROFIT HISTORY NIFTY BANKNIFTY MODE PAUSE RESUME</div>
 <div id="waOut"></div><div style="display:flex;gap:6px;margin-top:6px"><input id="waIn" placeholder="Type a command"><button class="pri" id="waGo">Send</button></div></div>
@@ -100,14 +100,16 @@ const fm=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2}),cl
 const tm=t=>new Date(t).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const ist=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));
 const today=()=>{const d=ist();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const DEF=()=>({cap:25000,risk:.5,dl:2,mp:3,mt:5,slT:'atr',slV:1.5,tpT:'rr',tpV:2,rr:2,trail:true,sq:'15:15',wa:true});
+const DEF=()=>({cap:25000,risk:.5,dl:2,mp:3,mt:5,slT:'atr',slV:1.5,tpT:'rr',tpV:2,rr:2,trail:true,pp:true,te:true,tmax:2,mcl:3,cool:5,mexp:60,sq:'15:15',wa:true});
 function fresh(){return{avail:25000,start:25000,realized:0,pos:[],hist:[],day:today(),dayStart:25000,dayPnl:0,dayN:0,running:false,paused:false,style:'auto',tf:1,logs:[],limit:false,cfg:DEF(),apis:[],lastRep:'',mk:''}}
 let S=(()=>{try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.pos)return Object.assign(fresh(),j,{cfg:Object.assign(DEF(),j.cfg||{})})}catch(e){}return fresh()})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function log(m,t){S.logs.unshift({t:Date.now(),m,k:t||''});S.logs=S.logs.slice(0,80);save()}
 const be=()=>(ld().be||'').trim().replace(/\/$/,''),hd=()=>({'content-type':'application/json','x-app-key':sessionStorage.getItem('ak')||''});
-async function notify(m,ev){if(!S.cfg.wa)return;const u=be();if(!u){log('WhatsApp NOT sent – no backend URL set: '+m.split('\n')[0],'wa');return}
- try{const r=await fetch(u+'/api/notify',{method:'POST',headers:hd(),body:JSON.stringify({event:ev||'info',text:'[PAPER] '+m}),signal:AbortSignal.timeout(8000)});const j=await r.json().catch(()=>({}));log(r.ok&&j.sent?'WhatsApp sent: '+m.split('\n')[0]:'WhatsApp NOT sent: '+(j.error||r.status),'wa')}catch(e){log('WhatsApp NOT sent (backend unreachable): '+e.message,'e')}}
+async function notify(m,ev){if(!S.cfg.wa)return;const u=be(),e={t:Date.now(),m:m.split('\n')[0],st:'Pending'};S.nl=S.nl||[];S.nl.unshift(e);S.nl=S.nl.slice(0,40);
+ const fin=(st,l)=>{e.st=st;log('WhatsApp '+st+': '+e.m,l||'wa');save()};
+ if(!u){fin('Failed (no backend URL)');return}
+ try{const r=await fetch(u+'/api/notify',{method:'POST',headers:hd(),body:JSON.stringify({event:ev||'info',text:`[PAPER · SIMULATED DATA]\n${m}\nTime: ${tm(Date.now())} IST`}),signal:AbortSignal.timeout(8000)});const j=await r.json().catch(()=>({}));r.ok&&j.sent?fin('Sent'):fin('Failed ('+(j.error||r.status)+')','e')}catch(x){fin('Failed (backend unreachable: '+x.message+')','e')}}
 
 /* ---------- simulated market data ---------- */
 const rn=()=>(Math.random()+Math.random()+Math.random()+Math.random()-2)*1.7;
@@ -130,8 +132,8 @@ function an0(o){const c=o.c;if(c.length<60)return null;const q=c.map(x=>x.c),e9=
  r=rsi(q),a=atr(c),vw=vwap(c),L=c[i],P=c[i-1],vx=L.v/(c.slice(-21,-1).reduce((s,x)=>s+x.v,0)/20),
  up=[0,1,2,3,4].some(k=>e9[i-k-1]<=e21[i-k-1]&&e9[i-k]>e21[i-k]),dn=[0,1,2,3,4].some(k=>e9[i-k-1]>=e21[i-k-1]&&e9[i-k]<e21[i-k]),
  bu=L.c>L.o&&(L.c>P.h||(L.o<P.c&&L.c>P.o)),be=L.c<L.o&&(L.c<P.l||(L.o>P.c&&L.c<P.o)),px=L.c;
- const B=[up&&e9[i]>e21[i],r>52&&r<70,px>vw,vx>1.1,bu],Sl=[dn&&e9[i]<e21[i],r<48&&r>30,px<vw,vx>1.1,be];
- const bs=B.filter(Boolean).length+(m[i]>sg[i]?1:0)+(e21[i]>e50[i]?1:0),ss=Sl.filter(Boolean).length+(m[i]<sg[i]?1:0)+(e21[i]<e50[i]?1:0);
+ const rs=Math.max(...c.slice(-21,-1).map(x=>x.h)),sp=Math.min(...c.slice(-21,-1).map(x=>x.l)),ix=o.idx?'Sideways':ixT();const B=[up&&e9[i]>e21[i],r>52&&r<70,px>vw,vx>1.1,bu,m[i]>sg[i],ix!='Down',px>rs||rs-px>=.7*a],Sl=[dn&&e9[i]<e21[i],r<48&&r>30,px<vw,vx>1.1,be,m[i]<sg[i],ix!='Up',px<sp||px-sp>=.7*a];
+ const bs=B.filter(Boolean).length+(e21[i]>e50[i]?1:0),ss=Sl.filter(Boolean).length+(e21[i]<e50[i]?1:0);
  const lowVol=a/px<.0004;let sig=null,score=(r>70||r<30)?0:Math.max(bs,ss);
  if(!lowVol){if(B.every(Boolean))sig='BUY';else if(Sl.every(Boolean))sig='SELL'}
  const sty=S.style=='auto'?(a/px>.0012?'intraday':'scalp'):S.style,k=sty=='scalp'?1.2:1.8,rr=sty=='scalp'?2:2.5,d=sig=='SELL'?-1:1;
@@ -141,22 +143,25 @@ function an0(o){const c=o.c;if(c.length<60)return null;const q=c.map(x=>x.c),e9=
 
 /* ---------- paper engine ---------- */
 function mkt(){const d=ist(),m=d.getHours()*60+d.getMinutes(),wd=d.getDay();if(wd==0||wd==6)return'Closed (weekend)';if(HOLIDAYS.includes(today()))return'Closed (holiday)';return m>=555&&m<=930?'Open':'Closed (hours 9:15–15:30 IST)'}
-function roll(){const t=today();if(S.day!=t){S.day=t;S.dayStart=equity();S.dayPnl=0;S.dayN=0;S.limit=false;log('New trading day: daily counters reset')}}
+function roll(){const t=today();if(S.day!=t){S.day=t;S.dayStart=equity();S.dayN=0;S.limit=false;log('New trading day: daily counters reset')}}
 const upl=p=>(D[p.s].px-p.entry)*p.qty*p.dir;
 function equity(){return S.avail+S.pos.reduce((s,p)=>s+p.not+upl(p),0)}
-function canOpen(a){if(!isFinite(a.px)||a.px<=0)return'Invalid price';if(sqT())return'Square-off window';if(S.dayPnl<=-S.cfg.dl/100*S.dayStart){if(!S.limit){S.limit=true;log('Daily loss limit reached – new trades stopped','e');notify('Daily loss limit reached')}return'Daily loss limit'}
- if(S.pos.length>=S.cfg.mp)return'Max 3 open positions';if(S.dayN>=S.cfg.mt)return'Max 5 trades/day';if(S.pos.some(p=>p.s==a.s))return'Duplicate position';return null}
+function canOpen(a){if(!isFinite(a.px)||a.px<=0)return'Invalid price';if(sqT())return'Square-off window';if(dp()<=-S.cfg.dl/100*S.dayStart){if(!S.limit){S.limit=true;log('Daily loss limit reached – new trades stopped','e');notify('Daily loss limit reached')}return'Daily loss limit'}
+ if(S.pos.length>=S.cfg.mp)return'Max 3 open positions';if(S.dayN>=S.cfg.mt)return'Max 5 trades/day';if(S.pos.some(p=>p.s==a.s))return'Duplicate position';
+ let k=0;for(const h of S.hist){if((h.day||dayOf(h.t1))!=today()||h.net>=0)break;k++}if(k>=S.cfg.mcl)return'Max consecutive losses';
+ const L=S.hist[0];if(L&&L.net<0&&Date.now()-L.t1<S.cfg.cool*60000)return'Cooldown after loss';
+ const q=qtyFor(a);if(q<1)return'Quantity below 1';if(S.pos.reduce((z,p)=>z+p.not,0)+q*a.entry>S.cfg.mexp/100*equity())return'Max capital exposure';return null}
 function qtyFor(a){const risk=S.cfg.risk/100*S.avail,d=Math.abs(a.entry-a.sl);if(!d)return 0;return Math.floor(Math.min(risk/d,(equity()/S.cfg.mp)/a.entry,S.avail/a.entry))}
 function open(a){const q=qtyFor(a);if(q<1)return;const not=q*a.entry;S.avail-=not;S.dayN++;
  S.pos.push({id:Date.now()+a.s,s:a.s,side:a.sig,dir:a.dir,qty:q,entry:a.entry,sl:a.sl,tp:a.tp,not,t:Date.now(),sty:a.sty,r0:Math.abs(a.entry-a.sl),tr:0});
  log(`PAPER ${a.sig} ${a.s} x${q} @ ${fm(a.entry)} SL ${fm(a.sl)} TP ${fm(a.tp)}`,'t');notify(`Trade executed: ${a.sig} ${a.s}\nEntry ${fm(a.entry)} · Qty ${q}\nSL ${fm(a.sl)} · Target ${fm(a.tp)}\nReason: EMA cross, RSI ${a.r.toFixed(0)}, VWAP, volume ${a.vx.toFixed(1)}x, ${a.sty}\nCurrent P&L: ₹0`,'trade')}
-function close(p,px,why){const gross=(px-p.entry)*p.qty*p.dir,cost=chg(p.entry,px,p.qty,p.dir),net=Math.round((gross-cost)*100)/100;
- S.avail+=p.not+net;S.dayPnl+=net;S.pos=S.pos.filter(x=>x!==p);
- S.hist.unshift({s:p.s,side:p.side,qty:p.qty,entry:p.entry,exit:px,net,why,t0:p.t,t1:Date.now()});S.hist=S.hist.slice(0,5000);
+function close(p,px,why){if(!S.pos.includes(p))return;const gross=Math.round((px-p.entry)*p.qty*p.dir*100)/100,cost=Math.round(chg(p.entry,px,p.qty,p.dir)*100)/100,net=Math.round((gross-cost)*100)/100;
+ S.avail+=p.not+net;S.pos=S.pos.filter(x=>x!==p);
+ S.hist.unshift({s:p.s,side:p.side,qty:p.qty,entry:p.entry,exit:px,gross,cost,net,sl:p.sl,tp:p.tp,why,t0:p.t,t1:Date.now(),day:today()});S.hist=S.hist.slice(0,5000);
  log(`PAPER exit ${p.s} (${why}) net ${fm(net)}`,net>=0?'up':'dn');notify(`${why}: ${p.s}\nEntry ${fm(p.entry)} → Exit ${fm(px)} · Qty ${p.qty}\nSL ${fm(p.sl)} · Target ${fm(p.tp)}\nNet P&L (after charges): ${fm(net)}`,/Stop/.test(why)?'sl':/Target/.test(why)?'tp':'exit')}
-function monitor(){[...S.pos].forEach(p=>{const x=D[p.s].px;if(!isFinite(x)||x<=0)return;trail(p,x);
- if(p.dir>0){if(x<=p.sl)close(p,p.sl,'Stop-loss hit');else if(x>=p.tp)close(p,p.tp,'Target achieved')}
- else{if(x>=p.sl)close(p,p.sl,'Stop-loss hit');else if(x<=p.tp)close(p,p.tp,'Target achieved')}})}
+function monitor(){[...S.pos].forEach(p=>{const x=D[p.s].px;if(!isFinite(x)||x<=0)return;trail(p,x);if(!S.pos.includes(p))return;
+ if(p.dir>0){if(x<=p.sl)close(p,p.sl,p.trailed?'Trailing stop exit (profit locked)':'Stop-loss hit');else if(x>=p.tp)close(p,p.tp,'Target achieved')}
+ else{if(x>=p.sl)close(p,p.sl,p.trailed?'Trailing stop exit (profit locked)':'Stop-loss hit');else if(x<=p.tp)close(p,p.tp,'Target achieved')}})}
 function tryEntry(o){if(!S.running||S.paused)return;const a=an(o);if(!a||!a.sig)return;
  if(o.ns!=o.c.length){o.ns=o.c.length;notify(`New ${a.sig} signal: ${a.s}\nEntry ${fm(a.entry)} · SL ${fm(a.sl)} · Target ${fm(a.tp)}\nRR 1:${a.rr.toFixed(1)} · RSI ${a.r.toFixed(0)}`,'signal')}
  if(!secRank().slice(0,3).some(z=>z.n==SEC[o.s]))return;if(!canOpen(a))open(a)}
@@ -168,21 +173,21 @@ function loop(){const now=Date.now();stale=now-last>5000;last=now;roll();sched()
 /* ---------- UI ---------- */
 function stats(){const u=S.pos.reduce((s,p)=>s+upl(p),0),n=S.hist.length,w=S.hist.filter(h=>h.net>0).length,eq=equity();
  const T=(a,b,c)=>`<div class="tile"><small>${a}</small><b class="${c||''}">${b}</b></div>`;
- $('#stats').innerHTML=T('Total paper capital',fm(eq))+T('Available balance',fm(S.avail))+T("Today's P&L",fm(S.dayPnl+u),cl(S.dayPnl+u))+T('Total P&L',fm(rl()+u),cl(rl()+u))+
+ $('#stats').innerHTML=T('Total paper capital',fm(eq))+T('Available balance',fm(S.avail))+T("Today's P&L",fm(dp()+u),cl(dp()+u))+T('Total P&L',fm(rl()+u),cl(rl()+u))+
  T('Win rate',n?(w/n*100).toFixed(0)+'% ('+w+'W/'+(n-w)+'L)':'–')+T('Active positions',S.pos.length+' / '+S.cfg.mp)+T('Realized / Unrealized',fm(rl())+' / '+fm(u))+T('Trades today',S.dayN+' / '+S.cfg.mt)+T('Total trades',S.hist.length)+T('Strategy',S.style+' · '+S.tf+'m')+T('Broker · Data',CS.dhan+' · '+CS.data)+T('AI · WhatsApp',CS.ai+' · '+CS.wa)}
-function render(){const m=mkt();$('#status').textContent=`Market (real clock): ${m} · Trading engine: ${!S.running?'STOPPED':S.paused?'PAUSED':m=='Open'?'RUNNING':'RUNNING in simulation only – real market is closed'} · Data: SIMULATED, no live feed · ${navigator.onLine?'Online':'OFFLINE'} · Strategy: ${S.style}`+(m!='Open'?' · Simulation ignores market hours; real trading would be blocked':'');
+function render(){const m=mkt();$('#dsrc').textContent=!navigator.onLine?'API DISCONNECTED':m=='Open'?'SIMULATED DATA (no live feed)':'SIMULATED · historical simulation, market closed';$('#status').textContent=`Market (real clock): ${m} · Trading engine: ${!S.running?'STOPPED':S.paused?'PAUSED':m=='Open'?'RUNNING':'RUNNING in simulation only – real market is closed'} · Data: SIMULATED, no live feed · ${navigator.onLine?'Online':'OFFLINE'} · Strategy: ${S.style}`+(m!='Open'?' · Simulation ignores market hours; real trading would be blocked':'');
  const t=document.querySelector('section.a').id;stats();
  if(t=='t-dash'){$('#idx').innerHTML=IX.map(a=>{const o=D[a[0]],x=an(o);return`<div class="tile"><small>${a[1]} <span class="b w">SIMULATED</span></small><b>${o.px.toFixed(2)}</b> <span class="${cl(x.chg)}">${x.chg.toFixed(2)}%</span><small>Trend: ${x.trend} · RSI ${x.r.toFixed(0)}</small></div>`}).join('');chart();
  $('#pos').innerHTML=S.pos.length?S.pos.map(p=>{const u=upl(p);return`<div class="pos"><div><b>${p.s}</b> <span class="sg ${p.side}">${p.side}</span><br><span class="b w">PAPER</span></div><div>Entry ${fm(p.entry)}<br>LTP ${fm(D[p.s].px)}</div><div class="${cl(u)}">P&L ${fm(u)}<br><button data-x="${p.id}">Close</button></div><div>SL ${fm(p.sl)}</div><div>TP ${fm(p.tp)}</div><div>Qty ${p.qty} · RR 1:${(Math.abs(p.tp-p.entry)/Math.abs(p.entry-p.sl)).toFixed(1)}</div></div>`}).join(''):'<span class="m">No open positions. Press Start to let the bot paper-trade.</span>';
  const sc=ALL.filter(o=>!o.idx).map(an).filter(Boolean),b=sc.filter(x=>x.sig=='BUY').length,s=sc.filter(x=>x.sig=='SELL').length,top=[...sc].sort((a,b)=>b.score-a.score)[0];
- $('#ai').innerHTML=`Signals now: <b class="up">${b} BUY</b>, <b class="dn">${s} SELL</b> of ${sc.length} stocks. Best setup: <b>${top?top.s:'–'}</b> (${top?top.trend+' trend, score '+top.score+'/7':''}). `+(S.dayPnl<=-S.cfg.dl/100*S.dayStart?'<b class="dn">Daily loss limit reached – no new trades.</b>':'Risk rules active: 0.5% per trade, 2% daily loss, RR ≥ 1:2.');
+ $('#ai').innerHTML=`Signals now: <b class="up">${b} BUY</b>, <b class="dn">${s} SELL</b> of ${sc.length} stocks. Best setup: <b>${top?top.s:'–'}</b> (${top?top.trend+' trend, score '+top.score+'/9':''}). `+(dp()<=-S.cfg.dl/100*S.dayStart?'<b class="dn">Daily loss limit reached – no new trades.</b>':'Risk rules active: 0.5% per trade, 2% daily loss, RR ≥ 1:2.');
  $('#logs').innerHTML=S.logs.slice(0,30).map(l=>`<div class="${l.k}"><span class="m">${tm(l.t)}</span> ${l.m}</div>`).join('')}
- if(t=='t-scan')scanner();if(t=='t-hist')hist()}
+ if(t=='t-scan')scanner();if(t=='t-hist')hist();if(t=='t-set')$('#nlog').innerHTML=(S.nl||[]).map(n=>`<div><span class="m">${tm(n.t)}</span> <b class="${n.st=='Sent'?'up':n.st=='Pending'?'':'dn'}">${n.st}</b> ${n.m}</div>`).join('')||'<span class="m">No notifications yet.</span>'}
 function scanner(){const r=rank().slice(0,10),sr=secRank();$('#sec').innerHTML='<b>Sector activity (1 = most active; only top 3 sectors can open trades)</b><br>'+sr.map((z,i)=>`${i+1}. ${z.n}: score ${z.sc.toFixed(1)}, rel.vol ${z.vx.toFixed(1)}x, ${(z.br*100).toFixed(0)}% stocks in uptrend`).join('<br>');
- $('#scan').innerHTML='<tr><th>Stock</th><th>LTP</th><th>Sim chg%</th><th>Volume</th><th>RSI</th><th>EMA 9/21/50</th><th>MACD</th><th>VWAP</th><th>Trend</th><th>Signal</th><th>Entry</th><th>SL</th><th>Target</th></tr>'+
+ $('#scan').innerHTML='<tr><th>Stock</th><th>LTP</th><th>Sim chg%</th><th>Volume</th><th>RSI</th><th>EMA 9/21/50</th><th>MACD</th><th>VWAP</th><th>Trend</th><th>Signal</th><th>Entry</th><th>SL</th><th>Target</th><th>Reason</th></tr>'+
  r.map(x=>`<tr><td>${x.s}<br><span class="m">${SEC[x.s]}</span></td><td>${x.px.toFixed(2)}</td><td class="${cl(x.chg)}">${x.chg.toFixed(2)}</td><td>${Math.round(x.vol).toLocaleString('en-IN')} (${x.vx.toFixed(1)}x)</td><td>${x.r.toFixed(0)}</td><td>${x.e9.toFixed(1)}/${x.e21.toFixed(1)}/${x.e50.toFixed(1)}</td><td class="${cl(x.macd-x.msig)}">${x.macd.toFixed(2)}</td><td>${x.vw.toFixed(1)}</td><td class="${x.trend=='Up'?'up':x.trend=='Down'?'dn':''}">${x.trend}</td>
- <td>${x.sig?`<span class="sg ${x.sig}">${x.sig}</span>`:x.r>70?'<span class="m">WAIT: overbought</span>':x.r<30?'<span class="m">WAIT: oversold</span>':x.lowVol?'<span class="m">WAIT: low volatility</span>':`<span class="m">WAIT ${x.score}/7</span>`}</td>${x.sig?`<td>${x.entry.toFixed(2)}</td><td>${x.sl.toFixed(2)}</td><td>${x.tp.toFixed(2)}</td>`:'<td>–</td><td>–</td><td>–</td>'}</tr>`).join('')}
-function hist(){$('#htot').innerHTML='Total net P&L (same engine as dashboard): <b class="'+cl(rl())+'">'+fm(rl())+'</b> · '+S.hist.length+' trades';$('#hist').innerHTML='<tr><th>Time</th><th>Stock</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Net P&L</th><th>Reason</th></tr>'+(S.hist.length?S.hist.map(h=>`<tr><td>${tm(h.t1)}</td><td>${h.s} <span class="b w">PAPER</span></td><td>${h.side}</td><td>${h.qty}</td><td>${h.entry.toFixed(2)}</td><td>${h.exit.toFixed(2)}</td><td class="${cl(h.net)}">${fm(h.net)}</td><td>${h.why}</td></tr>`).join(''):'<tr><td colspan="8" class="m">No completed trades yet.</td></tr>')}
+ <td>${x.sig?`<span class="sg ${x.sig}">${x.sig}</span>`:x.r>70?'<span class="m">WAIT: overbought</span>':x.r<30?'<span class="m">WAIT: oversold</span>':x.lowVol?'<span class="m">WAIT: low volatility</span>':`<span class="m">WAIT ${x.score}/9</span>`}</td>${x.sig?`<td>${x.entry.toFixed(2)}</td><td>${x.sl.toFixed(2)}</td><td>${x.tp.toFixed(2)}</td>`:'<td>–</td><td>–</td><td>–</td>'}<td>${x.sig?`${x.trend} trend, RSI ${x.r.toFixed(0)}, volume ${x.vx.toFixed(1)}x, ${x.sig=='BUY'?'above':'below'} VWAP, MACD and index trend agree`:(x.why||'Confirmations incomplete')}</td></tr>`).join('')}
+function hist(){$('#htot').innerHTML='Total net P&L (same engine as dashboard): <b class="'+cl(rl())+'">'+fm(rl())+'</b> · '+S.hist.length+' trades · '+(()=>{const a=audit();return a.ok?'Audit OK: balance matches history':`Audit MISMATCH: expected ${fm(a.exp)}, actual ${fm(a.act)}, duplicates ${a.dup}`})();$('#hist').innerHTML='<tr><th>Time</th><th>Stock</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>SL</th><th>Target</th><th>Gross</th><th>Charges</th><th>Net P&L</th><th>Reason</th></tr>'+(S.hist.length?S.hist.map(h=>`<tr><td>${tm(h.t1)}</td><td>${h.s} <span class="b w">PAPER</span></td><td>${h.side}</td><td>${h.qty}</td><td>${h.entry.toFixed(2)}</td><td>${h.exit.toFixed(2)}</td><td>${h.sl?h.sl.toFixed(2):'–'}</td><td>${h.tp?h.tp.toFixed(2):'–'}</td><td>${h.gross!=null?fm(h.gross):'–'}</td><td>${h.cost!=null?fm(h.cost):'–'}</td><td class="${cl(h.net)}">${fm(h.net)}</td><td>${h.why}</td></tr>`).join(''):'<tr><td colspan="12" class="m">No completed trades yet.</td></tr>')}
 function chart(){const o=D[$('#csym').value],cv=$('#cv'),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
  const c=[...o.c.slice(-50),o.cur].filter(Boolean),q=o.c.map(x=>x.c),e9=ema(q,9).slice(-c.length),e21=ema(q,21).slice(-c.length);
  const pos=S.pos.find(p=>p.s==o.s);let hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l));if(pos){hi=Math.max(hi,pos.tp,pos.sl);lo=Math.min(lo,pos.tp,pos.sl)}
@@ -199,9 +204,9 @@ function cmd(t){const c=t.trim().toUpperCase(),eq=equity(),u=S.pos.reduce((s,p)=
  case'STOP':S.running=false;save();notify('Bot stopped','bot');return'No new trades. Open positions are still monitored for SL/target.';
  case'PAUSE':S.paused=true;save();notify('Bot paused','bot');return'New entries paused.';case'RESUME':S.paused=false;S.running=true;save();return'Paper trading resumed.';
  case'STATUS':return`Bot: ${!S.running?'STOPPED':S.paused?'PAUSED':'RUNNING'}\nMarket: ${mkt()}\nCapital: ${fm(eq)}\nOpen: ${S.pos.length}/3 · Trades today: ${S.dayN}/5`;
- case'SCAN':return ALL.filter(o=>!o.idx).map(an).filter(Boolean).sort((a,b)=>(!!b.sig-!!a.sig)||b.score-a.score).slice(0,3).map(x=>`${x.s}: ${x.sig||'Watch'} (${x.score}/7), ${x.trend}`).join('\n');
+ case'SCAN':return ALL.filter(o=>!o.idx).map(an).filter(Boolean).sort((a,b)=>(!!b.sig-!!a.sig)||b.score-a.score).slice(0,3).map(x=>`${x.s}: ${x.sig||'Watch'} (${x.score}/9), ${x.trend}`).join('\n');
  case'POSITIONS':return S.pos.length?S.pos.map(p=>`${p.side} ${p.s} x${p.qty} @ ${p.entry.toFixed(2)} P&L ${fm(upl(p))}`).join('\n'):'No open positions.';
- case'PROFIT':return`Today: ${fm(S.dayPnl+u)}\nTotal: ${fm(rl()+u)}`;
+ case'PROFIT':return`Today: ${fm(dp()+u)}\nTotal: ${fm(rl()+u)}`;
  case'HISTORY':return S.hist.slice(0,5).map(h=>`${h.s} ${h.side} net ${fm(h.net)} (${h.why})`).join('\n')||'No trades yet.';
  case'NIFTY':return ix('NIFTY');case'BANKNIFTY':return ix('BANKNIFTY');
  case'MODE':return'PAPER TRADING: ON\nLIVE TRADING: OFF (locked; needs secure backend)';
@@ -233,11 +238,15 @@ async function poll(){const u=be();if(!u){Object.keys(CS).forEach(k=>CS[k]='Not 
 async function cpoll(){const u=be();if(!u)return;try{const r=await fetch(u+'/api/commands',{headers:hd(),signal:AbortSignal.timeout(6000)});const j=await r.json();(j.commands||[]).forEach(c=>notify(cmd(c),'reply'))}catch(e){}}
 setInterval(poll,15000);setInterval(cpoll,6000);poll();
 const rl=()=>Math.round(S.hist.reduce((a,h)=>a+h.net,0)*100)/100;
+function dayOf(t){const d=new Date(new Date(t).toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const dp=()=>Math.round(S.hist.filter(h=>(h.day||dayOf(h.t1))==today()).reduce((a,h)=>a+h.net,0)*100)/100;
+function audit(){const exp=Math.round((S.start+rl())*100)/100,act=Math.round((S.avail+S.pos.reduce((a,p)=>a+p.not,0))*100)/100,k=new Set();let dup=0;S.hist.forEach(h=>{const z=h.s+h.t0+h.t1;if(k.has(z))dup++;k.add(z)});return{ok:Math.abs(exp-act)<.05&&!dup,exp,act,dup}}
+let ixc={n:-1,p:0,t:'Sideways'};function ixT(){const o=D.NIFTY;if(!o||o.c.length<60)return'Sideways';const n=o.c.length,p=o.c[n-1].c;if(ixc.n!=n||ixc.p!=p)ixc={n,p,t:an0(o).trend};return ixc.t}
 function chg(en,ex,q,dir){const b=en*q,s=ex*q,buy=dir>0?b:s,sell=dir>0?s:b,t=b+s,br=Math.min(20,.0003*b)+Math.min(20,.0003*s),ec=t*.0000297;return br+sell*.00025+ec+.18*(br+ec)+t*.000001+buy*.00003+t*.0002}
 function lv(x,o){const C=S.cfg,p=x.px,d=x.dir,c=o.c;let r;
  if(C.slT=='fixed')r=C.slV;else if(C.slT=='pct')r=p*C.slV/100;else if(C.slT=='swing'){const w=c.slice(-10);r=d>0?p-Math.min(...w.map(z=>z.l)):Math.max(...w.map(z=>z.h))-p}else r=C.slV*x.a*(x.sty=='scalp'?.8:1.2);
  r=Math.max(r,x.a*.8);const t=C.tpT=='fixed'?C.tpV:C.tpT=='pct'?p*C.tpV/100:r*C.rr;x.sl=p-d*r;x.tp=p+d*t;x.rr=t/r;
- if(x.sig&&x.rr<2){x.sig=null;x.why='RR below 1:2'}}
+ if(x.sig&&C.tpT!='rr'&&x.rr<2){x.sig=null;x.why='RR below 1:2'}}
 function secRank(){const g={};ALL.filter(o=>!o.idx).map(an).filter(Boolean).forEach(x=>{(g[SEC[x.s]]=g[SEC[x.s]]||[]).push(x)});
  return Object.entries(g).map(([n,a])=>{const m=f=>a.reduce((s,x)=>s+f(x),0)/a.length,vx=m(x=>x.vx),br=a.filter(x=>x.trend=='Up').length/a.length;return{n,vx,br,sc:vx*2+m(x=>Math.abs(x.chg))+m(x=>x.a/x.px)*1000+Math.abs(br-.5)*2}}).sort((a,b)=>b.sc-a.sc)}
 function rank(){const t=(secRank()[0]||{}).n,b=x=>x.score+(SEC[x.s]==t?1:0);return ALL.filter(o=>!o.idx).map(an).filter(Boolean).sort((a,b2)=>(!!b2.sig-!!a.sig)||b(b2)-b(a)||b2.vx-a.vx)}
@@ -245,18 +254,20 @@ function sqT(){const[h,m]=S.cfg.sq.split(':').map(Number),d=ist();return mkt()==
 function sched(){const m=mkt(),d=ist(),mn=d.getHours()*60+d.getMinutes();
  if(S.mk&&S.mk!=m&&(m=='Open'||S.mk=='Open')){log('Market '+(m=='Open'?'opened':'closed'));notify('Market '+(m=='Open'?'opened':'closed'),'market')}S.mk=m;
  if(sqT())[...S.pos].forEach(p=>close(p,D[p.s].px,'Auto square-off'));
- if(mn>=935&&m!='Closed (weekend)'&&S.lastRep!=today()){S.lastRep=today();notify(`Daily report\nTrades today: ${S.dayN}\nDay P&L: ${fm(S.dayPnl)}\nTotal P&L: ${fm(rl())}\nCapital: ${fm(equity())}`,'report')}}
-function trail(p,x){if(!S.cfg.trail||p.tr>=3)return;const R=Math.abs(p.tp-p.entry);if((x-p.entry)*p.dir/R<.8)return;const a=an(D[p.s]);if(!a)return;
- const ok=p.dir>0?a.e9>a.e21&&a.macd>a.msig&&a.r<75:a.e9<a.e21&&a.macd<a.msig&&a.r>25;p.tr++;
+ if(mn>=935&&m!='Closed (weekend)'&&S.lastRep!=today()){S.lastRep=today();notify(`Daily report\nTrades today: ${S.dayN}\nDay P&L: ${fm(dp())}\nTotal P&L: ${fm(rl())}\nCapital: ${fm(equity())}`,'report')}}
+function trail(p,x){const C=S.cfg;if(!C.pp&&!C.te)return;const R=Math.abs(p.tp-p.entry);if((x-p.entry)*p.dir/R<.8||(p.tr||0)>=3)return;const a=an(D[p.s]);if(!a)return;p.tr=(p.tr||0)+1;
+ const ok=p.dir>0?a.e9>a.e21&&a.macd>a.msig&&a.r<75:a.e9<a.e21&&a.macd<a.msig&&a.r>25;
  if(!ok){close(p,x,'Momentum weak near target – profit protected');return}
- const ns=p.dir>0?Math.max(p.sl,p.entry+.3*p.r0,x-p.r0):Math.min(p.sl,p.entry-.3*p.r0,x+p.r0);
- if(p.dir*(ns-p.sl)>0)p.sl=ns;p.tp+=p.dir*p.r0;
- log(`Trailing: ${p.s} SL → ${fm(p.sl)}, Target → ${fm(p.tp)}`,'t');notify(`Trailing stop-loss updated: ${p.s}\nNew SL ${fm(p.sl)} · New target ${fm(p.tp)}\nEntry ${fm(p.entry)} · Qty ${p.qty}\nCurrent P&L ${fm(upl(p))}\nReason: strong momentum near target`,'trail')}
+ let msg='';
+ if(C.pp){const ns=p.dir>0?Math.max(p.sl,p.entry+.3*p.r0,x-p.r0):Math.min(p.sl,p.entry-.3*p.r0,x+p.r0);if(p.dir*(ns-p.sl)>0){p.sl=ns;p.trailed=true;msg+='New SL '+fm(p.sl)+'. '}}
+ if(C.te&&(p.ext||0)<C.tmax&&p.dir*(p.sl-p.entry)>0&&a.vx>1){p.tp+=p.dir*p.r0;p.ext=(p.ext||0)+1;msg+='New target '+fm(p.tp)+' (extension '+p.ext+'/'+C.tmax+').'}
+ if(msg){log('Trailing '+p.s+': '+msg,'t');notify(`Trailing update: ${p.s}\n${msg}\nEntry ${fm(p.entry)} · Qty ${p.qty}\nCurrent P&L ${fm(upl(p))}\nReason: strong momentum and volume near target`,'trail')}}
 /* risk panel */
-const RF={cCap:'cap',cRisk:'risk',cDl:'dl',cMp:'mp',cMt:'mt',cSlT:'slT',cSlV:'slV',cTpT:'tpT',cTpV:'tpV',cRr:'rr',cTrail:'trail',cSq:'sq',cWa:'wa'};
+const RF={cCap:'cap',cRisk:'risk',cDl:'dl',cMp:'mp',cMt:'mt',cSlT:'slT',cSlV:'slV',cTpT:'tpT',cTpV:'tpV',cRr:'rr',cTrail:'pp',cTe:'te',cTmax:'tmax',cMcl:'mcl',cCool:'cool',cMexp:'mexp',cSq:'sq',cWa:'wa'};
 for(const[i,k]of Object.entries(RF)){const v=S.cfg[k];$('#'+i).value=typeof v=='boolean'?(v?'1':'0'):v}
 $('#cRrS').onchange=e=>{if(e.target.value)$('#cRr').value=e.target.value};
-$('#saveCfg').onclick=()=>{const n={};for(const[i,k]of Object.entries(RF)){let v=$('#'+i).value;if(['slT','tpT','sq'].includes(k))n[k]=v;else if(k=='trail'||k=='wa')n[k]=v=='1';else{v=parseFloat(v);if(!(v>0)){alert('Invalid value: '+i);return}n[k]=v}}
+$('#cRr').oninput=()=>{const v=String(parseFloat($('#cRr').value));$('#cRrS').value=['1','1.5','2','2.5','3'].includes(v)?v:''};$('#cRr').oninput();
+$('#saveCfg').onclick=()=>{const n={};for(const[i,k]of Object.entries(RF)){let v=$('#'+i).value;if(['slT','tpT','sq'].includes(k))n[k]=v;else if(['pp','te','wa'].includes(k))n[k]=v=='1';else{v=parseFloat(v);if(!(v>0)){alert('Invalid value: '+i);return}n[k]=v}}
  if(!/^\d{1,2}:\d{2}$/.test(n.sq)){alert('Time must look like 15:15');return}
  if((n.risk>2||n.dl>10||n.mp>10)&&!confirm('These limits are aggressive. Continue?'))return;
  Object.assign(S.cfg,n);save();$('#cfgRes').textContent='Saved. Starting capital applies only after an explicit reset.';render()};
@@ -264,9 +275,9 @@ $('#saveSet').addEventListener('click',()=>{S.cfg.wa=$('#cWa').value=='1';save()
 $('#waTest').onclick=()=>notify('Test message from your paper trading bot','test');$('#whu').textContent=(be()||'your-backend-url')+'/webhook';
 $('#ak').value=sessionStorage.getItem('ak')||'';$('#ak').oninput=e=>sessionStorage.setItem('ak',e.target.value);
 /* universal API manager */
-const AC=['Broker Trading API','Live Market Data API','Historical Market Data API','WebSocket Market Feed','AI Analysis API','News API','Custom API'],PV=['Dhan','Zerodha Kite','Upstox','Angel One','Fyers','Alpha Vantage','Polygon','Twelve Data','NewsAPI','Anthropic','OpenAI','Custom Provider'];
+const AC=['NSE/BSE Market Data API','Broker API','MCX Commodity API','Gold & Silver API','Crude Oil & Natural Gas API','International Market API','Forex API','AI Analysis API','News API','WhatsApp Notification API'],PV=['Dhan','Zerodha Kite','Upstox','Angel One','Fyers','Alpha Vantage','Polygon','Twelve Data','NewsAPI','Anthropic','OpenAI','Custom Provider'];
 $('#aCat').innerHTML=AC.map(x=>`<option>${x}</option>`).join('');$('#aProv').innerHTML=PV.map(x=>`<option>${x}</option>`).join('');
-const AF=['aCat','aProv','aName','aBase','aWs','aDoc','aCid','aPri'];let edit=null;
+const AF=['aCat','aProv','aName','aBase','aWs','aDoc','aCid','aPri','aRl','aAuth'];let edit=null;
 function apiList(){$('#apiL').innerHTML=S.apis.length?S.apis.map((a,i)=>`<div class="pos" style="grid-template-columns:1fr"><div><b>${a.aName||a.aProv}</b> <span class="b">${a.aCat}</span> <span class="b ${a.on?'on':'off'}">${a.on?'Enabled':'Disabled'}</span><br><span class="m">${a.aBase||''} · priority ${a.aPri||1}</span><br><span class="note">${a.st||'Not tested'}</span></div><div><button data-a="t${i}">Test</button> <button data-a="e${i}">Edit</button> <button data-a="x${i}">${a.on?'Disable':'Enable'}</button> <button class="r" data-a="d${i}">Delete</button></div></div>`).join(''):'<span class="m">No API added yet.</span>'}
 $('#aSave').onclick=async()=>{const a={on:true};AF.forEach(k=>a[k]=$('#'+k).value.trim());if(a.aProv=='Custom Provider'&&!a.aName){alert('Enter an API name');return}
  const sec={key:$('#aKey').value,secret:$('#aSec').value,token:$('#aTok').value,headers:$('#aHdr').value},has=sec.key||sec.secret||sec.token||sec.headers;let msg='Saved in this browser (no secrets). ';
