@@ -1,14 +1,215 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b1220" />
-    <link rel="icon" href="./favicon.svg" />
-    <title>AI Paper Trader – NSE</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
-</html>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Paper Trading Bot – NSE</title>
+<style>
+:root{--bg:#0c1118;--p:#141b26;--l:#243040;--t:#e6edf5;--m:#8b9bb0;--up:#22c58b;--dn:#f0566b;--ac:#5aa9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:64px;font-variant-numeric:tabular-nums}
+header{padding:10px 12px;border-bottom:1px solid var(--l);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+h1{font-size:16px;margin:0}h2{font-size:14px;margin:0 0 8px}
+.b{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;border:1px solid var(--l);color:var(--m)}
+.b.on{color:var(--up);border-color:var(--up)}.b.off{color:var(--dn);border-color:var(--dn)}.b.w{color:#e8b84a;border-color:#e8b84a}
+.bar{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px}
+button,select,input{background:var(--p);color:var(--t);border:1px solid var(--l);border-radius:8px;padding:8px 10px;font:inherit}
+button{cursor:pointer}button.pri{background:var(--ac);color:#06121f;border-color:var(--ac);font-weight:600}
+button.g{background:var(--up);color:#04140d;border-color:var(--up);font-weight:600}button.r{border-color:var(--dn);color:var(--dn)}
+input:disabled{opacity:.5}
+section{display:none;padding:0 12px 12px}section.a{display:block}
+.card{background:var(--p);border:1px solid var(--l);border-radius:10px;padding:10px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
+.tile{background:var(--p);border:1px solid var(--l);border-radius:10px;padding:8px 10px}.tile small{color:var(--m);display:block}.tile b{font-size:16px}
+.up{color:var(--up)}.dn{color:var(--dn)}.m{color:var(--m)}
+canvas{width:100%;height:240px;display:block}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:880px;font-size:12px}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--l);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--m);font-weight:500}
+.sg{padding:2px 8px;border-radius:6px;font-weight:700;font-size:11px}.sg.BUY{background:rgba(34,197,139,.18);color:var(--up)}.sg.SELL{background:rgba(240,86,107,.18);color:var(--dn)}
+.pos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:12px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--l)}
+.log{font-size:12px;max-height:200px;overflow:auto}.log div{padding:2px 0;border-bottom:1px solid var(--l)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--p);border-top:1px solid var(--l)}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 4px;color:var(--m)}nav button.a{color:var(--ac);box-shadow:inset 0 2px 0 var(--ac)}
+label{display:block;font-size:12px;color:var(--m);margin:8px 0 3px}input,select{width:100%}
+.wa{background:#0e2a22;border-radius:8px;padding:6px 8px;margin:4px 0;white-space:pre-wrap;font-size:12px}.wa.u{background:#1c2a44;text-align:right}
+.note{font-size:12px;color:var(--m)}
+</style></head><body>
+<header><h1>AI Paper Trading Bot · NSE</h1><div>
+<span class="b on">PAPER: ON</span> <span class="b off">LIVE: OFF (locked)</span> <span class="b w" id="dsrc">SIMULATED DATA</span></div></header>
+<div class="bar">
+<button class="g" id="bStart">Start</button><button id="bPause">Pause</button><button class="r" id="bStop">Stop</button>
+<select id="sty" style="width:auto"><option value="auto">Strategy: Auto</option><option value="scalp">Scalping</option><option value="intraday">Intraday</option></select>
+<select id="tf" style="width:auto"><option value="1">1 min</option><option value="3">3 min</option><option value="5">5 min</option><option value="15">15 min</option></select>
+</div>
+<div class="note" style="padding:0 12px 8px" id="status"></div>
+
+<section id="t-dash" class="a">
+<div class="grid" id="stats"></div>
+<div class="grid" id="idx"></div>
+<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><h2>Candlestick chart <span class="b w">simulated</span></h2><select id="csym" style="width:auto"></select></div><canvas id="cv"></canvas></div>
+<div class="card"><h2>Open positions (PAPER)</h2><div id="pos"></div></div>
+<div class="card"><h2>Market analysis <span class="b">rule-based, no AI API</span></h2><div id="ai"></div></div>
+<div class="card"><h2>Bot activity log</h2><div class="log" id="logs"></div></div>
+</section>
+
+<section id="t-scan"><div class="card"><h2>Market scanner – ranked by signal quality</h2><div class="note">Data is simulated, not live NSE prices.</div><div class="tw"><table id="scan"></table></div></div></section>
+
+<section id="t-hist"><div class="card"><h2>Trade history (PAPER TRADES)</h2><div class="tw"><table id="hist" style="min-width:640px"></table></div><p><button class="r" id="reset">Reset paper account</button></p></div></section>
+
+<section id="t-set">
+<div class="card"><h2>Backend connection</h2>
+<label>Backend URL (your own server, optional)</label><input id="be" placeholder="https://your-backend.example.com">
+<p><button class="pri" id="testApi">Test connection</button></p><div class="note" id="beRes">Not connected – app is in simulation mode.</div></div>
+<div class="card"><h2>Dhan broker API</h2>
+<label>Client ID</label><input id="dcid" placeholder="Client ID">
+<label>Access token</label><input disabled placeholder="Set on backend as environment variable">
+<p class="note">Status: <b id="s-dhan">Not connected</b> · Trading permission: <b>Disabled</b></p></div>
+<div class="card"><h2>Market data API</h2>
+<label>Provider</label><select id="mprov"><option>None (simulation)</option><option>Dhan</option><option>Other</option></select>
+<label>API key</label><input disabled placeholder="Set on backend as environment variable">
+<p class="note">Status: <b id="s-data">Not connected</b> · WebSocket: <b>Not connected</b></p></div>
+<div class="card"><h2>WhatsApp Cloud API</h2>
+<label>Phone Number ID</label><input id="wpid"><label>Business Account ID</label><input id="wbid">
+<label>Access token</label><input disabled placeholder="Set on backend as environment variable">
+<p class="note">Webhook: <b id="s-wa">Not connected</b>. Messages are not sent from this page.</p></div>
+<div class="card"><h2>AI API</h2><label>Provider</label><select id="aprov"><option>None</option><option>Anthropic</option><option>Other</option></select>
+<label>API key</label><input disabled placeholder="Set on backend as environment variable">
+<p class="note">Status: <b id="s-ai">Not connected</b></p>
+<button class="pri" id="saveSet">Save non-secret settings</button></div>
+<div class="card"><h2>WhatsApp command console (local test)</h2>
+<div class="note">Runs commands inside this page: START STOP STATUS SCAN POSITIONS PROFIT HISTORY NIFTY BANKNIFTY MODE PAUSE RESUME</div>
+<div id="waOut"></div><div style="display:flex;gap:6px;margin-top:6px"><input id="waIn" placeholder="Type a command"><button class="pri" id="waGo">Send</button></div></div>
+</section>
+
+<nav><button class="a" data-t="dash">Dashboard</button><button data-t="scan">Scanner</button><button data-t="hist">Trades</button><button data-t="set">Settings</button></nav>
+
+<script>
+const $=s=>document.querySelector(s),KEY='paperbot_v1',HOLIDAYS=[]; // add 'YYYY-MM-DD' market holidays here
+const SY=[['RELIANCE','Reliance Industries',2900],['TCS','Tata Consultancy',4000],['HDFCBANK','HDFC Bank',1650],['INFY','Infosys',1800],['ICICIBANK','ICICI Bank',1200],['SBIN','State Bank of India',800],['TATAMOTORS','Tata Motors',950],['ITC','ITC',460],['AXISBANK','Axis Bank',1150],['LT','Larsen & Toubro',3600]];
+const IX=[['NIFTY','NIFTY 50',24500],['BANKNIFTY','BANK NIFTY',52000]];
+const TPC={1:6,3:18,5:30,15:90};
+const fm=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2}),cl=n=>n>0?'up':n<0?'dn':'';
+const tm=t=>new Date(t).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const ist=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));
+const today=()=>{const d=ist();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function fresh(){return{avail:25000,start:25000,realized:0,pos:[],hist:[],day:today(),dayStart:25000,dayPnl:0,dayN:0,running:false,paused:false,style:'auto',tf:1,logs:[],limit:false}}
+let S=(()=>{try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.pos)return j}catch(e){}return fresh()})();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function log(m,t){S.logs.unshift({t:Date.now(),m,k:t||''});S.logs=S.logs.slice(0,80);save()}
+function notify(m){log('WhatsApp (not sent – backend not connected): '+m,'wa')}
+
+/* ---------- simulated market data ---------- */
+const rn=()=>(Math.random()+Math.random()+Math.random()+Math.random()-2)*1.7;
+function mk(a,idx){return{s:a[0],n:a[1],p0:a[2],px:a[2],tr:0,k:0,c:[],cur:null,idx}}
+function step(o){o.tr=o.tr*.97+rn()*.00012;const x=o.px*(1+o.tr+rn()*.0004);return isFinite(x)&&x>0?x:o.px}
+function tick(o){const np=step(o),v=1e4*(.7+Math.random()*.6)*(1+Math.abs(np/o.px-1)*2500)*(Math.random()<.08?2.2:1);
+ if(!o.cur)o.cur={o:o.px,h:np,l:np,c:np,v:0,t:Date.now()};const c=o.cur;c.h=Math.max(c.h,np);c.l=Math.min(c.l,np);c.c=np;c.v+=v;o.px=np;o.k++;
+ if(o.k>=TPC[S.tf]){o.c.push(c);if(o.c.length>300)o.c.shift();o.cur=null;o.k=0;return true}return false}
+function build(o,keep){const old=o.px;o.c=[];o.cur=null;o.k=0;o.px=o.p0;o.tr=0;for(let i=0;i<150*TPC[S.tf];i++)tick(o);
+ if(keep){const f=old/o.px;o.c.forEach(x=>{x.o*=f;x.h*=f;x.l*=f;x.c*=f});o.px=old;o.p0*=1}}
+const ALL=[...SY.map(a=>mk(a,0)),...IX.map(a=>mk(a,1))];ALL.forEach(o=>build(o,0));const D=Object.fromEntries(ALL.map(o=>[o.s,o]));
+
+/* ---------- indicators ---------- */
+function ema(a,n){const k=2/(n+1),r=[a[0]];for(let i=1;i<a.length;i++)r.push(a[i]*k+r[i-1]*(1-k));return r}
+function rsi(c,n=14){let g=0,l=0;for(let i=1;i<=n;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d}g/=n;l/=n;for(let i=n+1;i<c.length;i++){const d=c[i]-c[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n}return l==0?100:100-100/(1+g/l)}
+function atr(c,n=14){const t=[];for(let i=1;i<c.length;i++){const x=c[i],p=c[i-1];t.push(Math.max(x.h-x.l,Math.abs(x.h-p.c),Math.abs(x.l-p.c)))}return t.slice(-n).reduce((a,b)=>a+b,0)/n}
+function vwap(c){let pv=0,v=0;c.slice(-60).forEach(x=>{pv+=(x.h+x.l+x.c)/3*x.v;v+=x.v});return pv/v}
+function an(o){const c=o.c;if(c.length<60)return null;const q=c.map(x=>x.c),e9=ema(q,9),e21=ema(q,21),e50=ema(q,50),m=ema(q,12).map((v,i)=>v-ema(q,26)[i]),sg=ema(m,9),i=q.length-1,
+ r=rsi(q),a=atr(c),vw=vwap(c),L=c[i],P=c[i-1],vx=L.v/(c.slice(-21,-1).reduce((s,x)=>s+x.v,0)/20),
+ up=[0,1,2,3,4].some(k=>e9[i-k-1]<=e21[i-k-1]&&e9[i-k]>e21[i-k]),dn=[0,1,2,3,4].some(k=>e9[i-k-1]>=e21[i-k-1]&&e9[i-k]<e21[i-k]),
+ bu=L.c>L.o&&(L.c>P.h||(L.o<P.c&&L.c>P.o)),be=L.c<L.o&&(L.c<P.l||(L.o>P.c&&L.c<P.o)),px=L.c;
+ const B=[up&&e9[i]>e21[i],r>52&&r<75,px>vw,vx>1.1,bu],Sl=[dn&&e9[i]<e21[i],r<48&&r>25,px<vw,vx>1.1,be];
+ const bs=B.filter(Boolean).length+(m[i]>sg[i]?1:0)+(e21[i]>e50[i]?1:0),ss=Sl.filter(Boolean).length+(m[i]<sg[i]?1:0)+(e21[i]<e50[i]?1:0);
+ const lowVol=a/px<.0004;let sig=null,score=Math.max(bs,ss);
+ if(!lowVol){if(B.every(Boolean))sig='BUY';else if(Sl.every(Boolean))sig='SELL'}
+ const sty=S.style=='auto'?(a/px>.0012?'intraday':'scalp'):S.style,k=sty=='scalp'?1.2:1.8,rr=sty=='scalp'?2:2.5,d=sig=='SELL'?-1:1;
+ return{s:o.s,n:o.n,px,e9:e9[i],e21:e21[i],e50:e50[i],r,a,vw,vx,sig,score,lowVol,sty,rr,dir:d,entry:px,sl:px-d*k*a,tp:px+d*rr*k*a,
+ macd:m[i],msig:sg[i],sup:Math.min(...c.slice(-20).map(x=>x.l)),res:Math.max(...c.slice(-20).map(x=>x.h)),
+ trend:e9[i]>e21[i]&&e21[i]>e50[i]?'Up':e9[i]<e21[i]&&e21[i]<e50[i]?'Down':'Sideways',chg:(px/o.p0-1)*100,vol:L.v}}
+
+/* ---------- paper engine ---------- */
+function mkt(){const d=ist(),m=d.getHours()*60+d.getMinutes(),wd=d.getDay();if(wd==0||wd==6)return'Closed (weekend)';if(HOLIDAYS.includes(today()))return'Closed (holiday)';return m>=555&&m<=930?'Open':'Closed (hours 9:15–15:30 IST)'}
+function roll(){const t=today();if(S.day!=t){S.day=t;S.dayStart=equity();S.dayPnl=0;S.dayN=0;S.limit=false;log('New trading day: daily counters reset')}}
+const upl=p=>(D[p.s].px-p.entry)*p.qty*p.dir;
+function equity(){return S.avail+S.pos.reduce((s,p)=>s+p.not+upl(p),0)}
+function canOpen(a){if(!isFinite(a.px)||a.px<=0)return'Invalid price';if(S.dayPnl<=-.02*S.dayStart){if(!S.limit){S.limit=true;log('Daily loss limit reached – new trades stopped','e');notify('Daily loss limit reached')}return'Daily loss limit'}
+ if(S.pos.length>=3)return'Max 3 open positions';if(S.dayN>=5)return'Max 5 trades/day';if(S.pos.some(p=>p.s==a.s))return'Duplicate position';return null}
+function qtyFor(a){const risk=.005*S.avail,d=Math.abs(a.entry-a.sl);if(!d)return 0;return Math.floor(Math.min(risk/d,(equity()/3)/a.entry,S.avail/a.entry))}
+function open(a){const q=qtyFor(a);if(q<1)return;const not=q*a.entry;S.avail-=not;S.dayN++;
+ S.pos.push({id:Date.now()+a.s,s:a.s,side:a.sig,dir:a.dir,qty:q,entry:a.entry,sl:a.sl,tp:a.tp,not,t:Date.now(),sty:a.sty});
+ log(`PAPER ${a.sig} ${a.s} x${q} @ ${fm(a.entry)} SL ${fm(a.sl)} TP ${fm(a.tp)}`,'t');notify(`New paper ${a.sig} ${a.s} @ ${fm(a.entry)}`)}
+function close(p,px,why){const gross=(px-p.entry)*p.qty*p.dir,cost=(p.entry+px)*p.qty*.0006,net=gross-cost;
+ S.avail+=p.not+net;S.realized+=net;S.dayPnl+=net;S.pos=S.pos.filter(x=>x!==p);
+ S.hist.unshift({s:p.s,side:p.side,qty:p.qty,entry:p.entry,exit:px,net,why,t0:p.t,t1:Date.now()});S.hist=S.hist.slice(0,300);
+ log(`PAPER exit ${p.s} (${why}) net ${fm(net)}`,net>=0?'up':'dn');notify(`${why}: ${p.s} net ${fm(net)}`)}
+function monitor(){[...S.pos].forEach(p=>{const x=D[p.s].px;if(!isFinite(x)||x<=0)return;
+ if(p.dir>0){if(x<=p.sl)close(p,p.sl,'Stop-loss hit');else if(x>=p.tp)close(p,p.tp,'Target achieved')}
+ else{if(x>=p.sl)close(p,p.sl,'Stop-loss hit');else if(x<=p.tp)close(p,p.tp,'Target achieved')}})}
+function tryEntry(o){if(!S.running||S.paused)return;const a=an(o);if(!a||!a.sig)return;if(!canOpen(a))open(a)}
+
+let last=Date.now(),stale=false;
+function loop(){const now=Date.now();stale=now-last>5000;last=now;roll();const cl=[];ALL.forEach(o=>{if(tick(o))cl.push(o)});monitor();
+ if(stale)log('Stale data gap detected – skipping entries this tick','e');else cl.forEach(o=>{if(!o.idx)tryEntry(o)});render()}
+
+/* ---------- UI ---------- */
+function stats(){const u=S.pos.reduce((s,p)=>s+upl(p),0),n=S.hist.length,w=S.hist.filter(h=>h.net>0).length,eq=equity();
+ const T=(a,b,c)=>`<div class="tile"><small>${a}</small><b class="${c||''}">${b}</b></div>`;
+ $('#stats').innerHTML=T('Total paper capital',fm(eq))+T('Available balance',fm(S.avail))+T("Today's P&L",fm(S.dayPnl+u),cl(S.dayPnl+u))+T('Total P&L',fm(S.realized+u),cl(S.realized+u))+
+ T('Win rate',n?(w/n*100).toFixed(0)+'% ('+w+'W/'+(n-w)+'L)':'–')+T('Active positions',S.pos.length+' / 3')+T('Realized / Unrealized',fm(S.realized)+' / '+fm(u))+T('Trades today',S.dayN+' / 5')}
+function render(){const m=mkt();$('#status').textContent=`Market: ${m} · Bot: ${!S.running?'STOPPED':S.paused?'PAUSED':'RUNNING'} · Data: simulated (live feed not connected) · ${navigator.onLine?'Online':'OFFLINE'} · Strategy: ${S.style}`+(m!='Open'?' · Simulation ignores market hours; real trading would be blocked':'');
+ const t=document.querySelector('section.a').id;stats();
+ if(t=='t-dash'){$('#idx').innerHTML=IX.map(a=>{const o=D[a[0]],x=an(o);return`<div class="tile"><small>${a[1]} (sim)</small><b>${o.px.toFixed(2)}</b> <span class="${cl(x.chg)}">${x.chg.toFixed(2)}%</span><small>Trend: ${x.trend} · RSI ${x.r.toFixed(0)}</small></div>`}).join('');chart();
+ $('#pos').innerHTML=S.pos.length?S.pos.map(p=>{const u=upl(p);return`<div class="pos"><div><b>${p.s}</b> <span class="sg ${p.side}">${p.side}</span><br><span class="b w">PAPER</span></div><div>Entry ${fm(p.entry)}<br>LTP ${fm(D[p.s].px)}</div><div class="${cl(u)}">P&L ${fm(u)}<br><button data-x="${p.id}">Close</button></div><div>SL ${fm(p.sl)}</div><div>TP ${fm(p.tp)}</div><div>Qty ${p.qty} · RR 1:${(Math.abs(p.tp-p.entry)/Math.abs(p.entry-p.sl)).toFixed(1)}</div></div>`}).join(''):'<span class="m">No open positions. Press Start to let the bot paper-trade.</span>';
+ const sc=ALL.filter(o=>!o.idx).map(an).filter(Boolean),b=sc.filter(x=>x.sig=='BUY').length,s=sc.filter(x=>x.sig=='SELL').length,top=[...sc].sort((a,b)=>b.score-a.score)[0];
+ $('#ai').innerHTML=`Signals now: <b class="up">${b} BUY</b>, <b class="dn">${s} SELL</b> of ${sc.length} stocks. Best setup: <b>${top?top.s:'–'}</b> (${top?top.trend+' trend, score '+top.score+'/7':''}). `+(S.dayPnl<=-.02*S.dayStart?'<b class="dn">Daily loss limit reached – no new trades.</b>':'Risk rules active: 0.5% per trade, 2% daily loss, RR ≥ 1:2.');
+ $('#logs').innerHTML=S.logs.slice(0,30).map(l=>`<div class="${l.k}"><span class="m">${tm(l.t)}</span> ${l.m}</div>`).join('')}
+ if(t=='t-scan')scanner();if(t=='t-hist')hist()}
+function scanner(){const r=ALL.filter(o=>!o.idx).map(an).filter(Boolean).sort((a,b)=>(!!b.sig-!!a.sig)||b.score-a.score||b.vx-a.vx);
+ $('#scan').innerHTML='<tr><th>Stock</th><th>LTP</th><th>Chg%</th><th>Volume</th><th>RSI</th><th>EMA 9/21/50</th><th>MACD</th><th>VWAP</th><th>Trend</th><th>Signal</th><th>Entry</th><th>SL</th><th>Target</th></tr>'+
+ r.map(x=>`<tr><td>${x.s}<br><span class="m">${x.n}</span></td><td>${x.px.toFixed(2)}</td><td class="${cl(x.chg)}">${x.chg.toFixed(2)}</td><td>${Math.round(x.vol).toLocaleString('en-IN')} (${x.vx.toFixed(1)}x)</td><td>${x.r.toFixed(0)}</td><td>${x.e9.toFixed(1)}/${x.e21.toFixed(1)}/${x.e50.toFixed(1)}</td><td class="${cl(x.macd-x.msig)}">${x.macd.toFixed(2)}</td><td>${x.vw.toFixed(1)}</td><td class="${x.trend=='Up'?'up':x.trend=='Down'?'dn':''}">${x.trend}</td>
+ <td>${x.sig?`<span class="sg ${x.sig}">${x.sig}</span>`:x.lowVol?'<span class="m">Skip: low volatility</span>':`<span class="m">Watch ${x.score}/7</span>`}</td>${x.sig?`<td>${x.entry.toFixed(2)}</td><td>${x.sl.toFixed(2)}</td><td>${x.tp.toFixed(2)}</td>`:'<td>–</td><td>–</td><td>–</td>'}</tr>`).join('')}
+function hist(){$('#hist').innerHTML='<tr><th>Time</th><th>Stock</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Net P&L</th><th>Reason</th></tr>'+(S.hist.length?S.hist.map(h=>`<tr><td>${tm(h.t1)}</td><td>${h.s} <span class="b w">PAPER</span></td><td>${h.side}</td><td>${h.qty}</td><td>${h.entry.toFixed(2)}</td><td>${h.exit.toFixed(2)}</td><td class="${cl(h.net)}">${fm(h.net)}</td><td>${h.why}</td></tr>`).join(''):'<tr><td colspan="8" class="m">No completed trades yet.</td></tr>')}
+function chart(){const o=D[$('#csym').value],cv=$('#cv'),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const c=[...o.c.slice(-50),o.cur].filter(Boolean),q=o.c.map(x=>x.c),e9=ema(q,9).slice(-c.length),e21=ema(q,21).slice(-c.length);
+ const pos=S.pos.find(p=>p.s==o.s);let hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l));if(pos){hi=Math.max(hi,pos.tp,pos.sl);lo=Math.min(lo,pos.tp,pos.sl)}
+ const pad=(hi-lo)*.05||1;hi+=pad;lo-=pad;const y=v=>H-(v-lo)/(hi-lo)*H,w=(W-50)/c.length;
+ g.font='10px sans-serif';g.fillStyle='#8b9bb0';g.strokeStyle='#243040';for(let i=0;i<5;i++){const v=lo+(hi-lo)*i/4;g.beginPath();g.moveTo(0,y(v));g.lineTo(W-48,y(v));g.stroke();g.fillText(v.toFixed(1),W-46,y(v)+3)}
+ c.forEach((x,i)=>{const cx=i*w+w/2,u=x.c>=x.o;g.strokeStyle=g.fillStyle=u?'#22c58b':'#f0566b';g.beginPath();g.moveTo(cx,y(x.h));g.lineTo(cx,y(x.l));g.stroke();g.fillRect(cx-w*.35,Math.min(y(x.o),y(x.c)),w*.7,Math.max(1,Math.abs(y(x.o)-y(x.c))))});
+ [[e9,'#5aa9ff'],[e21,'#e8b84a']].forEach(([e,col])=>{g.strokeStyle=col;g.beginPath();e.forEach((v,i)=>i?g.lineTo(i*w+w/2,y(v)):g.moveTo(w/2,y(v)));g.stroke()});
+ if(pos)[[pos.entry,'#8b9bb0','Entry'],[pos.sl,'#f0566b','SL'],[pos.tp,'#22c58b','TP']].forEach(([v,col,t])=>{g.strokeStyle=g.fillStyle=col;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,y(v));g.lineTo(W-48,y(v));g.stroke();g.setLineDash([]);g.fillText(t,4,y(v)-3)})}
+
+/* ---------- WhatsApp-style command console (local only) ---------- */
+function cmd(t){const c=t.trim().toUpperCase(),eq=equity(),u=S.pos.reduce((s,p)=>s+upl(p),0);
+ const ix=k=>{const a=an(D[k]);return`${a.n}: ${a.px.toFixed(2)} (${a.chg.toFixed(2)}%) · ${a.trend} · RSI ${a.r.toFixed(0)} · ${a.px>a.vw?'above':'below'} VWAP (simulated)`};
+ switch(c){case'START':S.running=true;S.paused=false;save();return'Paper trading started.';
+ case'STOP':S.running=false;save();return'No new trades. Open positions are still monitored for SL/target.';
+ case'PAUSE':S.paused=true;save();return'New entries paused.';case'RESUME':S.paused=false;S.running=true;save();return'Paper trading resumed.';
+ case'STATUS':return`Bot: ${!S.running?'STOPPED':S.paused?'PAUSED':'RUNNING'}\nMarket: ${mkt()}\nCapital: ${fm(eq)}\nOpen: ${S.pos.length}/3 · Trades today: ${S.dayN}/5`;
+ case'SCAN':return ALL.filter(o=>!o.idx).map(an).filter(Boolean).sort((a,b)=>(!!b.sig-!!a.sig)||b.score-a.score).slice(0,3).map(x=>`${x.s}: ${x.sig||'Watch'} (${x.score}/7), ${x.trend}`).join('\n');
+ case'POSITIONS':return S.pos.length?S.pos.map(p=>`${p.side} ${p.s} x${p.qty} @ ${p.entry.toFixed(2)} P&L ${fm(upl(p))}`).join('\n'):'No open positions.';
+ case'PROFIT':return`Today: ${fm(S.dayPnl+u)}\nTotal: ${fm(S.realized+u)}`;
+ case'HISTORY':return S.hist.slice(0,5).map(h=>`${h.s} ${h.side} net ${fm(h.net)} (${h.why})`).join('\n')||'No trades yet.';
+ case'NIFTY':return ix('NIFTY');case'BANKNIFTY':return ix('BANKNIFTY');
+ case'MODE':return'PAPER TRADING: ON\nLIVE TRADING: OFF (locked; needs secure backend)';
+ default:return'Unknown command.'}}
+function wa(t){if(!t.trim())return;const r=cmd(t);$('#waOut').innerHTML+=`<div class="wa u">${t}</div><div class="wa">${r}</div>`;$('#waIn').value='';render()}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('a'));b.classList.add('a');$('#t-'+b.dataset.t).classList.add('a');render()});
+$('#bStart').onclick=()=>wa('START');$('#bPause').onclick=()=>wa(S.paused?'RESUME':'PAUSE');$('#bStop').onclick=()=>wa('STOP');
+$('#sty').onchange=e=>{S.style=e.target.value;save();render()};
+$('#tf').onchange=e=>{S.tf=+e.target.value;ALL.forEach(o=>build(o,1));log('Timeframe set to '+S.tf+' min');render()};
+$('#csym').innerHTML=[...IX,...SY].map(a=>`<option>${a[0]}</option>`).join('');$('#csym').onchange=chart;
+$('#pos').onclick=e=>{const id=e.target.dataset.x;if(id){const p=S.pos.find(x=>x.id==id);if(p)close(p,D[p.s].px,'Manual exit');render()}};
+$('#reset').onclick=()=>{if(confirm('Reset the paper account to ₹25,000 and delete all trades?')){S=fresh();save();location.reload()}};
+$('#waGo').onclick=()=>wa($('#waIn').value);$('#waIn').onkeydown=e=>{if(e.key=='Enter')wa(e.target.value)};
+const F=['be','dcid','wpid','wbid','mprov','aprov'],ld=()=>{try{return JSON.parse(localStorage.getItem('paperbot_set'))||{}}catch(e){return{}}};
+{const s=ld();F.forEach(k=>{if(s[k])$('#'+k).value=s[k]})}
+$('#saveSet').onclick=()=>{const s={};F.forEach(k=>s[k]=$('#'+k).value);try{localStorage.setItem('paperbot_set',JSON.stringify(s))}catch(e){}$('#beRes').textContent='Non-secret settings saved. Secrets are never stored here.'};
+$('#testApi').onclick=async()=>{const u=$('#be').value.trim().replace(/\/$/,'');if(!u){$('#beRes').textContent='Not configured – enter your backend URL. Staying in simulation mode.';return}
+ try{const r=await fetch(u+'/status',{cache:'no-store',signal:AbortSignal.timeout(6000)});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
+ [['dhan','dhan'],['data','data'],['wa','whatsapp'],['ai','ai']].forEach(([id,k])=>$('#s-'+id).textContent=j[k]||'Unknown');$('#beRes').textContent='Backend reachable. Statuses above come from your backend.'}
+ catch(e){log('Backend test failed: '+e.message,'e');$('#beRes').textContent='Connection failed: '+e.message+'. Staying in simulation mode.'}};
+window.addEventListener('offline',()=>{log('Internet disconnected','e');notify('API disconnection')});window.addEventListener('online',()=>log('Internet reconnected'));
+window.addEventListener('error',e=>log('Bot error: '+e.message,'e'));window.addEventListener('resize',chart);
+$('#sty').value=S.style;$('#tf').value=S.tf;if(S.tf!=1)ALL.forEach(o=>build(o,1));
+log('Page loaded. Paper mode ON, live trading OFF, simulated data.');render();setInterval(loop,1000);
+</script></body></html>
