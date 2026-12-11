@@ -45,7 +45,7 @@ label{display:block;font-size:12px;color:var(--m);margin:8px 0 3px}input,select,
 <div class="grid" id="stats"></div>
 <div class="grid" id="idx"></div>
 <div class="card"><h2>Live market · Upstox V3 via Worker <span class="b w" id="lvb2">DEMO</span></h2><div class="note" id="lvNote"></div><div class="tw"><table id="lvTbl" style="min-width:900px"></table></div></div>
-<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><h2>Candlestick chart <span class="b w">simulated</span></h2><select id="csym" style="width:auto"></select></div><canvas id="cv"></canvas></div>
+<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>Candlestick chart <span class="b w" id="cbadge">SIMULATED</span></h2><div style="display:flex;gap:6px;flex-wrap:wrap"><select id="csrc" style="width:auto"><option value="live">Live (Upstox)</option><option value="sim">Simulated demo</option></select><select id="ctf" style="width:auto"><option value="1">1m</option><option value="5">5m</option><option value="15">15m</option></select><select id="csym" style="width:auto"></select></div></div><canvas id="cv"></canvas><div class="note" id="cnote"></div></div>
 <div class="card"><h2>Open positions (PAPER)</h2><div id="pos"></div></div>
 <div class="card"><h2>Market analysis <span class="b">Rule-Based Analysis · AI API not connected · on simulated data</span></h2><div id="ai"></div></div>
 <div class="card"><h2>Bot activity log</h2><div class="log" id="logs"></div></div>
@@ -201,7 +201,7 @@ function scanner(){const r=rank().slice(0,10),sr=secRank();$('#sec').innerHTML='
  r.map(x=>`<tr><td>${x.s}<br><span class="m">${SEC[x.s]}</span></td><td>${x.px.toFixed(2)}</td><td class="${cl(x.chg)}">${x.chg.toFixed(2)}</td><td>${Math.round(x.vol).toLocaleString('en-IN')} (${x.vx.toFixed(1)}x)</td><td>${x.r.toFixed(0)}</td><td>${x.e9.toFixed(1)}/${x.e21.toFixed(1)}/${x.e50.toFixed(1)}</td><td class="${cl(x.macd-x.msig)}">${x.macd.toFixed(2)}</td><td>${x.vw.toFixed(1)}</td><td class="${x.trend=='Up'?'up':x.trend=='Down'?'dn':''}">${x.trend}</td>
  <td>${x.sig?`<span class="sg ${x.sig}">${x.sig}</span>`:x.r>70?'<span class="m">WAIT: overbought</span>':x.r<30?'<span class="m">WAIT: oversold</span>':x.lowVol?'<span class="m">WAIT: low volatility</span>':`<span class="m">WAIT ${x.score}/9</span>`}</td>${x.sig?`<td>${x.entry.toFixed(2)}</td><td>${x.sl.toFixed(2)}</td><td>${x.tp.toFixed(2)}</td>`:'<td>–</td><td>–</td><td>–</td>'}<td>${x.sig?`${x.trend} trend, RSI ${x.r.toFixed(0)}, volume ${x.vx.toFixed(1)}x, ${x.sig=='BUY'?'above':'below'} VWAP, MACD and index trend agree`:(x.why||'Confirmations incomplete')}</td></tr>`).join('')}
 function hist(){$('#htot').innerHTML='Total net P&L (same engine as dashboard): <b class="'+cl(rl())+'">'+fm(rl())+'</b> · '+S.hist.length+' trades · '+(()=>{const a=audit();return a.ok?'Audit OK: balance matches history':`Audit MISMATCH: expected ${fm(a.exp)}, actual ${fm(a.act)}, duplicates ${a.dup}`})();$('#hist').innerHTML='<tr><th>Time</th><th>Stock</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>SL</th><th>Target</th><th>Gross</th><th>Charges</th><th>Net P&L</th><th>Reason</th></tr>'+(S.hist.length?S.hist.map(h=>`<tr><td>${tm(h.t1)}</td><td>${h.s} <span class="b w">PAPER</span></td><td>${h.side}</td><td>${h.qty}</td><td>${h.entry.toFixed(2)}</td><td>${h.exit.toFixed(2)}</td><td>${h.sl?h.sl.toFixed(2):'–'}</td><td>${h.tp?h.tp.toFixed(2):'–'}</td><td>${h.gross!=null?fm(h.gross):'–'}</td><td>${h.cost!=null?fm(h.cost):'–'}</td><td class="${cl(h.net)}">${fm(h.net)}</td><td>${h.why}</td></tr>`).join(''):'<tr><td colspan="12" class="m">No completed trades yet.</td></tr>')}
-function chart(){const o=D[$('#csym').value],cv=$('#cv'),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+function chart(){chartMeta();if($('#csrc').value==='live')return liveChart($('#csym').value);const o=D[$('#csym').value],cv=$('#cv'),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
  const c=[...o.c.slice(-50),o.cur].filter(Boolean),q=o.c.map(x=>x.c),e9=ema(q,9).slice(-c.length),e21=ema(q,21).slice(-c.length);
  const pos=S.pos.find(p=>p.s==o.s);let hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l));if(pos){hi=Math.max(hi,pos.tp,pos.sl);lo=Math.min(lo,pos.tp,pos.sl)}
  const pad=(hi-lo)*.05||1;hi+=pad;lo-=pad;const y=v=>H-(v-lo)/(hi-lo)*H,w=(W-50)/c.length;
@@ -231,7 +231,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.query
 $('#bStart').onclick=()=>wa('START');$('#bPause').onclick=()=>wa(S.paused?'RESUME':'PAUSE');$('#bStop').onclick=()=>wa('STOP');
 $('#sty').onchange=e=>{S.style=e.target.value;save();render()};
 $('#tf').onchange=e=>{S.tf=+e.target.value;ALL.forEach(o=>build(o,1));log('Timeframe set to '+S.tf+' min');render()};
-$('#csym').innerHTML=[...IX,...SY].map(a=>`<option>${a[0]}</option>`).join('');$('#csym').onchange=chart;
+$('#csym').innerHTML=[...IX,...SY].map(a=>`<option>${a[0]}</option>`).join('');$('#csym').onchange=chart;$('#csrc').onchange=chart;$('#ctf').onchange=chart;
 $('#pos').onclick=e=>{const id=e.target.dataset.x;if(id){const p=S.pos.find(x=>x.id==id);if(p)close(p,D[p.s].px,'Manual exit');render()}};
 $('#reset').onclick=()=>{if(prompt('This deletes ALL paper trades and history. Type RESET to confirm')==='RESET'){const c=S.cfg,a=S.apis;S=fresh();S.cfg=c;S.apis=a;S.avail=S.start=S.dayStart=c.cap;save();location.reload()}};
 $('#waGo').onclick=()=>wa($('#waIn').value);$('#waIn').onkeydown=e=>{if(e.key=='Enter')wa(e.target.value)};
@@ -341,7 +341,7 @@ function lvOpen(){const g=++LV.gen;lvClear();let ws;
  try{ws=new WebSocket(LV.url+'?key='+encodeURIComponent(LV.key))}catch(e){return lvSet('ERROR','cannot open socket: '+e.message)}
  LV.ws=ws;LV.sent.clear();lvSet('CONNECTING','');
  LV.ot=setTimeout(()=>{if(LV.gen===g&&ws.readyState===0){LV.err='connection timeout';try{ws.close()}catch(e){}}},12000);
- ws.onopen=()=>{if(LV.gen!==g)return;clearTimeout(LV.ot);LV.lastMsg=Date.now();LV.hb=setInterval(()=>lvBeat(g),20000);LV.sc=setInterval(lvStaleCheck,5000);lvSet('CONNECTED','');lvSync(true)};
+ ws.onopen=()=>{if(LV.gen!==g)return;clearTimeout(LV.ot);LV.lastMsg=Date.now();LV.hb=setInterval(()=>lvBeat(g),20000);LV.sc=setInterval(lvStaleCheck,5000);lvSet('CONNECTED','');ceBreak();lvSync(true)};
  ws.onmessage=ev=>{if(LV.gen===g)lvMsg(ev.data)};
  ws.onerror=()=>{if(LV.gen===g)LV.err=LV.err||'socket error (wrong URL or CLIENT_KEY?)'};
  ws.onclose=ev=>{if(LV.gen!==g)return;lvClear();LV.ws=null;LV.sent.clear();if(LV.manual)return lvSet('DISCONNECTED');lvRetry(ev&&ev.code)}}
@@ -354,7 +354,7 @@ function lvBeat(g){if(LV.gen!==g)return;if(Date.now()-LV.lastMsg>45000){LV.err='
 function lvStaleCheck(){if(LV.state==='LIVE'&&Date.now()-LV.lastTick>LV.stale*1000)lvSet('STALE','no valid tick for '+LV.stale+' s')}
 function lvDisconnect(){LV.manual=true;LV.gen++;lvClear();const w=LV.ws;LV.ws=null;LV.key='';LV.tick={};LV.sent.clear();LV.attempt=0;LV.nextAt=0;
  if(w){w.onopen=w.onmessage=w.onerror=w.onclose=null;try{w.close(1000,'user disconnect')}catch(e){}}
- $('#lvKey').value='';lvSet('DISCONNECTED','')}
+ $('#lvKey').value='';ceClear();lvSet('DISCONNECTED','')}
 function lvMsg(raw){LV.lastMsg=Date.now();if(typeof raw!=='string'){LV.badMsgs++;return}
  let m;try{m=JSON.parse(raw)}catch(e){LV.badMsgs++;return}
  if(!m||typeof m!=='object'||typeof m.type!=='string'){LV.badMsgs++;return}
@@ -370,7 +370,7 @@ function lvMsg(raw){LV.lastMsg=Date.now();if(typeof raw!=='string'){LV.badMsgs++
 function lvTickMsg(m){if(m.source!=='UPSTOX_V3'||!m.data||typeof m.data!=='object'){LV.invalid++;return}
  let n=0;for(const[k,t]of Object.entries(m.data)){if(!KEY_RE.test(k)||!LV.sent.has(k))continue;
   if(!t||typeof t.ltp!=='number'||!isFinite(t.ltp)||t.ltp<=0||typeof t.cp!=='number'||!isFinite(t.cp)||t.cp<0){LV.invalid++;continue}
-  LV.tick[k]={...t,rx:Date.now(),ts:m.ts};n++}
+  LV.tick[k]={...t,rx:Date.now(),ts:m.ts};ceTick(k,t,Date.now());n++}
  if(n){LV.lastTick=Date.now();if(LV.state!=='LIVE'){LV.attempt=0;lvSet('LIVE','')}}}
 function lvTile(a){const e=lvMap().find(x=>x.sym===a[0]),k=e&&LV.tick[e.key];if(!k||(LV.state!=='LIVE'&&LV.state!=='STALE'))return'';
  const tag=LV.state==='LIVE'?'<span class="b on">LIVE</span>':'<span class="b w">STALE</span>';
@@ -387,7 +387,7 @@ function lvRender(tab){const t=tab||document.querySelector('section.a').id,s=LV.
   +'\nReconnect: '+(LV.attempt?'attempt '+LV.attempt+(LV.nextAt>Date.now()?', next try in '+Math.ceil((LV.nextAt-Date.now())/1000)+' s':''):'not needed')+'\nMarket segments (from Worker): '+(seg||'not received yet')+'\nIgnored malformed messages: '+LV.badMsgs+' · invalid ticks dropped: '+LV.invalid}
  if(t==='t-dash'){b2.textContent=s;b2.className=c;
   const note={DEMO:'Not connected. Live values show N/A; sections marked SIMULATED are demo data.',DISCONNECTED:Object.keys(LV.tick).length?'Disconnected. Values below are the last known ones, not live.':'Disconnected. No live values.',ERROR:'Connection problem: '+LV.err,CONNECTING:'Connecting to the Worker…',CONNECTED:'Socket is open but no valid market tick has arrived yet, so this is NOT live.',LIVE:'Real Upstox V3 ticks via your Worker.',STALE:'No valid tick for '+LV.stale+' s. Values below are the last known ones, not live.'}[s];
-  $('#lvNote').textContent=note+' Paper trading, scanner and candle charts still run on SIMULATED candles (the Worker sends no historical candles).';
+  $('#lvNote').textContent=note+' Paper trading and the scanner still run on SIMULATED candles. The chart can show live candles built from these ticks (no history before you connected).';
   $('#lvTbl').innerHTML='<tr><th>Instrument</th><th>LTP</th><th>Chg</th><th>Chg %</th><th>Open</th><th>High</th><th>Low</th><th>Prev close</th><th>Volume</th><th>Bid</th><th>Ask</th><th>Buy qty</th><th>Sell qty</th><th>Updated (IST)</th></tr>'+lvRows()}}
 function lvInit(){lvLoad();$('#lvUrl').value=LV.url;$('#lvMode').value=LV.mode;$('#lvStale').value=LV.stale;$('#imap').value=LV.umap;lvList();
  $('#lvConn').onclick=lvConnect;$('#lvDisc').onclick=lvDisconnect;
@@ -401,6 +401,73 @@ function lvInit(){lvLoad();$('#lvUrl').value=LV.url;$('#lvMode').value=LV.mode;$
  const bye=()=>{LV.key='';LV.gen++;lvClear();try{LV.ws&&LV.ws.close(1000)}catch(e){}};window.addEventListener('pagehide',bye);window.addEventListener('beforeunload',bye)}
 function lvList(){const m=lvMap();$('#lvList').innerHTML=m.map(x=>`<label style="display:flex;gap:8px;align-items:center;color:var(--t);font-size:13px;margin:3px 0"><input type="checkbox" data-s="${esc(x.sym)}" style="width:auto"${LV.sel.has(x.sym)?' checked':''}> ${esc(x.sym)} · ${esc(x.name)} <span class="note">[${esc(x.src)}]</span></label>`).join('');
  const un=[...SY,...IX].map(a=>a[0]).filter(sy=>!m.some(x=>x.sym===sy));$('#lvUn').textContent=un.length?'No verified Upstox key yet, so NOT subscribed: '+un.join(', '):''}
+/* ---------- live candles: built in this browser from real Worker ticks only (no history, no simulated data) ---------- */
+// One tick stream feeds the 1m, 5m and 15m candles. Buckets use the trade time (ltt, UTC epoch ms); IST is a multiple of 15 min
+// away from UTC, so UTC buckets line up with NSE clock times (09:15, 09:20, 09:30 ...). Nothing here is ever saved to storage.
+const TFS={1:60000,5:300000,15:900000},CMAX=600,TMIN=Date.UTC(2020,0,1);let CE={};
+const ceGet=k=>CE[k]||(CE[k]={tf:{1:{cur:null,list:[]},5:{cur:null,list:[]},15:{cur:null,list:[]}},keys:[],vb:null,vday:'',lastT:0,first:Date.now(),n:0,hv:false,rej:{ts:0,ltp:0,late:0,dup:0,vol:0}});
+const isIdxKey=k=>/_INDEX\|/.test(k),hm=t=>new Date(t).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false});
+function ceClear(){CE={}}
+function ceBreak(){for(const k in CE)CE[k].vb=null} // after a reconnect the next volume reading only sets a new baseline (never counts the gap)
+function ceTick(k,t,rx){
+ const e=ceGet(k),ltt=t.ltt,ltp=t.ltp;
+ if(typeof ltt!=='number'||!isFinite(ltt)||ltt<TMIN||ltt>rx+300000){e.rej.ts++;return false}   // missing, old or future timestamp
+ if(typeof ltp!=='number'||!isFinite(ltp)||ltp<=0){e.rej.ltp++;return false}                    // invalid price
+ const hasVol=!isIdxKey(k)&&t.kind!=='index'&&typeof t.volume==='number'&&isFinite(t.volume)&&t.volume>=0;   // indices never get volume
+ const dk=ltt+'|'+ltp+'|'+(t.ltq||0)+'|'+(hasVol?t.volume:'');
+ if(e.keys.includes(dk)){e.rej.dup++;return false}                                                // same tick delivered twice (e.g. snapshot after reconnect)
+ e.keys.push(dk);if(e.keys.length>40)e.keys.shift();
+ const ordered=ltt>=e.lastT;let dv=null,brk=false;
+ if(hasVol&&ordered){const day=dayOf(ltt);
+  if(e.vb===null||e.vday!==day)brk=true;                  // first reading, reconnect or new trading day: baseline only
+  else if(t.volume<e.vb){brk=true;e.rej.vol++}            // volume went down (reset/bad data): never a negative delta
+  else dv=t.volume-e.vb;                                  // cumulative traded volume -> volume since the previous tick
+  e.vb=t.volume;e.vday=day}
+ if(ordered)e.lastT=ltt;e.n++;e.hv=hasVol;let used=false;
+ for(const[tf,ms]of Object.entries(TFS)){const T=e.tf[tf],b=Math.floor(ltt/ms)*ms;let c=null;
+  if(T.cur&&b===T.cur.t)c=T.cur;
+  else if(T.cur&&b<T.cur.t){c=T.list.find(x=>x.t===b)||null;if(!c){if(tf==='1')e.rej.late++;continue}}   // late tick: amend an existing candle only
+  else{if(T.cur){T.list.push(T.cur);if(T.list.length>CMAX)T.list.shift()}
+   T.cur={t:b,o:ltp,h:ltp,l:ltp,c:ltp,ot:ltt,ct:ltt,n:1,v:dv||0,vok:dv!==null,hv:hasVol};used=true;continue}  // a candle exists only if a tick created it
+  c.h=Math.max(c.h,ltp);c.l=Math.min(c.l,ltp);if(ltt<c.ot){c.o=ltp;c.ot=ltt}if(ltt>=c.ct){c.c=ltp;c.ct=ltt}c.n++;used=true;
+  if(c===T.cur&&hasVol&&ordered){if(brk)c.vok=false;else if(dv!==null)c.v+=dv}}
+ return used}
+function ceInfo(sym){const m=lvMap().find(x=>x.sym===sym);
+ if(!m)return{st:'NO LIVE KEY',cls:'b w',msg:'No verified Upstox key for '+sym+'.'};
+ const key=m.key,s=LV.state,tk=LV.tick[key];
+ if(!LV.sel.has(m.sym))return{st:'NOT SUBSCRIBED',cls:'b w',msg:'Tick it under Settings → Live data.',key};
+ if(s==='DEMO')return{st:'NOT CONNECTED',cls:'b w',msg:'Connect in Settings → Live data.',key};
+ if(s==='CONNECTING')return{st:'CONNECTING',cls:'b w',msg:'Connecting to the Worker…',key};
+ if(s==='DISCONNECTED'||s==='ERROR')return{st:'DISCONNECTED',cls:'b off',msg:'Worker WebSocket is closed.',key};
+ if(!tk)return{st:'WAITING FOR TICKS',cls:'b w',msg:'Connected, no valid tick for this instrument yet.',key};
+ const age=Date.now()-tk.rx;
+ if(s==='STALE'||age>LV.stale*1000)return{st:'STALE',cls:'b w',msg:'No new valid tick for '+Math.round(age/1000)+' s.',key};
+ if(Date.now()-tk.ltt>120000)return{st:'SNAPSHOT',cls:'b w',msg:'Feed is live; last trade was at '+hm(tk.ltt)+' IST (market closed or no recent trades).',key};
+ return{st:'LIVE',cls:'b on',msg:'',key}}
+function chartMeta(){const live=$('#csrc').value==='live',b=$('#cbadge'),n=$('#cnote');$('#ctf').disabled=!live;
+ if(!live){b.textContent='SIMULATED';b.className='b w';n.textContent='Simulated demo candles from the paper engine – not real market data.';return}
+ const sym=$('#csym').value,i=ceInfo(sym),e=i.key&&CE[i.key],tf=+$('#ctf').value||1;b.textContent=i.st;b.className=i.cls;
+ let t='Live candles ('+tf+'m) are built in this browser from real Upstox ticks';
+ if(e){const T=e.tf[tf];t+=' since '+tm(e.first)+' IST · '+(T.list.length+(T.cur?1:0))+' candles'}
+ t+='. No history is stored; a page refresh or Disconnect starts a new collection. '+(i.msg||'');
+ t+=' Volume: '+(isIdxKey(i.key||'')?'N/A (indices have no volume).':LV.mode==='ltpc'?'N/A (ltpc mode carries no volume; choose full).':(e&&!e.hv)?'N/A (not supplied for this instrument).':'bars show the change in cumulative traded volume; the first candle after connect, reconnect or a new session is N/A.');
+ if(e&&(e.rej.ts+e.rej.ltp+e.rej.late+e.rej.dup+e.rej.vol))t+=' Rejected ticks: bad time '+e.rej.ts+', bad price '+e.rej.ltp+', late '+e.rej.late+', duplicate '+e.rej.dup+', volume reset '+e.rej.vol+'.';
+ n.textContent=t}
+function liveChart(sym){const cv=$('#cv'),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;const dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const i=ceInfo(sym),e=i.key&&CE[i.key],tf=+$('#ctf').value||1,ms=TFS[tf]||60000;let list=[];if(e){const T=e.tf[tf];list=T.cur?[...T.list,T.cur]:[...T.list]}
+ g.font='11px sans-serif';
+ if(!list.length){g.fillStyle='#8b9bb0';g.textAlign='center';g.fillText(i.st,W/2,H/2-6);g.font='10px sans-serif';g.fillText((i.msg||'No live candle yet').slice(0,70),W/2,H/2+10);g.textAlign='left';return}
+ const N=W<420?40:60,end=list[list.length-1].t,start=end-(N-1)*ms,vis=list.filter(c=>c.t>=start);
+ const volOk=c=>c.hv&&c.vok&&c.v>0,hasV=vis.some(volOk),AX=14,VH=hasV?Math.round(H*.18):0,PH=H-AX-VH-4;
+ let hi=Math.max(...vis.map(c=>c.h)),lo=Math.min(...vis.map(c=>c.l));const pad=(hi-lo)*.08||hi*.0005||1;hi+=pad;lo-=pad;
+ const y=v=>PH-(v-lo)/(hi-lo)*PH,w=(W-50)/N,dim=(i.st==='LIVE'||i.st==='SNAPSHOT')?1:.45,vmax=Math.max(1,...vis.filter(volOk).map(c=>c.v));
+ g.globalAlpha=dim;g.font='10px sans-serif';g.strokeStyle='#243040';g.fillStyle='#8b9bb0';
+ for(let k=0;k<5;k++){const v=lo+(hi-lo)*k/4;g.beginPath();g.moveTo(0,y(v));g.lineTo(W-48,y(v));g.stroke();g.fillText(v.toFixed(2),W-46,y(v)+3)}
+ vis.forEach(c=>{const cx=(c.t-start)/ms*w+w/2,col=c.c>c.o?'#22c58b':c.c<c.o?'#f0566b':'#8b9bb0';g.strokeStyle=g.fillStyle=col;g.beginPath();g.moveTo(cx,y(c.h));g.lineTo(cx,y(c.l));g.stroke();
+  g.fillRect(cx-w*.35,Math.min(y(c.o),y(c.c)),w*.7,Math.max(1,Math.abs(y(c.o)-y(c.c))));
+  if(volOk(c)){const vh=Math.max(1,c.v/vmax*(VH-2));g.globalAlpha=dim*.45;g.fillRect(cx-w*.35,PH+4+VH-vh,w*.7,vh);g.globalAlpha=dim}});
+ g.fillStyle='#8b9bb0';const st=Math.ceil(N/5);for(let k=0;k<N;k+=st){const x=k*w;g.fillText(hm(start+k*ms),Math.min(x,W-84),H-3)}
+ const lc=list[list.length-1].c;g.setLineDash([3,3]);g.strokeStyle='#5aa9ff';g.beginPath();g.moveTo(0,y(lc));g.lineTo(W-48,y(lc));g.stroke();g.setLineDash([]);g.fillStyle='#5aa9ff';g.fillText(lc.toFixed(2),W-46,y(lc)-3);g.globalAlpha=1}
 lvInit();
 $('#sty').value=S.style;$('#tf').value=S.tf;if(S.tf!=1)ALL.forEach(o=>build(o,1));
 log('Page loaded. Paper mode ON, live trading OFF, simulated data.');render();setInterval(loop,1000);
