@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Paper Trading Bot – NSE</title>
 <style>
-:root{--bg:#0c1118;--p:#141b26;--l:#243040;--t:#e6edf5;--m:#8b9bb0;--up:#22c58b;--dn:#f0566b;--ac:#5aa9ff}
+:root{--bg:#0c1118;--p:#141b26;--l:#243040;--t:#e6edf5;--m:#8b9bb0;--up:#22c58b;--dn:#f0566b;--ac:#5aa9ff;--wa:#0e2a22;--wau:#1c2a44;--grid:#243040;--axis:#8b9bb0}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:64px;font-variant-numeric:tabular-nums}
 header{padding:10px 12px;border-bottom:1px solid var(--l);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
 h1{font-size:16px;margin:0}h2{font-size:14px;margin:0 0 8px}
@@ -29,7 +29,7 @@ th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--l);white-sp
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--p);border-top:1px solid var(--l)}
 nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 4px;color:var(--m)}nav button.a{color:var(--ac);box-shadow:inset 0 2px 0 var(--ac)}
 label{display:block;font-size:12px;color:var(--m);margin:8px 0 3px}input,select,textarea{width:100%}
-.wa{background:#0e2a22;border-radius:8px;padding:6px 8px;margin:4px 0;white-space:pre-wrap;font-size:12px}.wa.u{background:#1c2a44;text-align:right}
+.wa{background:var(--wa);border-radius:8px;padding:6px 8px;margin:4px 0;white-space:pre-wrap;font-size:12px}.wa.u{background:var(--wau);text-align:right}
 .note{font-size:12px;color:var(--m)}
 
 :root[data-theme=deep]{--bg:#000;--p:#0b0c0f;--l:#1c1e24}
@@ -50,9 +50,23 @@ nav{overflow-x:auto}nav button{flex:0 0 auto;padding:14px 12px;white-space:nowra
 @media(min-width:900px){nav{display:none}#side{display:flex}body{padding-left:190px;padding-bottom:0}header{margin-left:0}}
 section.sheet.a{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:0 12px 90px}
 #setTop{position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2}#setTabs{display:flex;gap:6px;overflow-x:auto;padding-top:8px}#setTabs button{flex:0 0 auto;white-space:nowrap}#setTabs button.a{background:var(--ac);color:#06121f;border-color:var(--ac)}
+
+:root[data-theme=light]{--wa:#dff3e9;--wau:#dde9fb;--grid:#d3dbe7;--axis:#566679}
+:root[data-theme=light] .b.w{color:#8a5a00;border-color:#8a5a00}:root[data-theme=light] .b.on{color:#0b7a53;border-color:#0b7a53}:root[data-theme=light] .b.off{color:#c0233b;border-color:#c0233b}
+:root[data-theme=light] button.pri,:root[data-theme=light] #setTabs button.a{color:#fff}
+:root[data-theme=light] #kmenu,:root[data-theme=light] #ntPanel{box-shadow:0 8px 24px rgba(20,40,80,.18)}
+html,body{overflow-x:hidden}
+#setTabs{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding:8px 28px 6px 2px}#setTabs button{scroll-snap-align:center;min-height:44px;padding:8px 16px}
+#kmenu{max-width:calc(100vw - 20px)}
+#ntPanel{position:fixed;right:10px;top:54px;z-index:70;background:var(--p);border:1px solid var(--l);border-radius:12px;width:min(340px,calc(100vw - 20px));max-height:65vh;overflow:auto;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+#ntPanel .ntI{padding:8px 10px;border-top:1px solid var(--l);font-size:12px}#ntPanel .ntI.up{border-left:3px solid var(--up)}#ntPanel .ntI.dn,#ntPanel .ntI.e{border-left:3px solid var(--dn)}
+#bell{height:38px;padding:0 10px;margin-left:4px}#cv{touch-action:pan-y}
+@media(max-width:640px){#lvTbl{min-width:0!important}#lvTbl tr:first-child{display:none}#lvTbl tr{display:grid;grid-template-columns:1fr 1fr;gap:1px 14px;padding:9px 4px;border-bottom:1px solid var(--l)}
+#lvTbl td{display:flex;justify-content:space-between;border:0;padding:2px 0;text-align:right;white-space:normal}#lvTbl td::before{content:attr(data-label);color:var(--m);margin-right:8px;text-align:left}
+#lvTbl td:first-child{grid-column:1/-1;font-weight:700;font-size:14px;text-align:left}#lvTbl td:first-child::before{content:''}#lvTbl td[colspan]{grid-column:1/-1}#lvTbl td[colspan]::before{content:''}}
 </style></head><body>
 <header><h1>AI-BOAT <span class="m" style="font-weight:400;font-size:12px">AI Paper Trading · NSE</span></h1><div>
-<span class="b on">PAPER: ON</span> <span class="b off">LIVE: OFF (locked)</span> <span class="b w" id="lvb">FEED: DEMO</span> <span class="b w" id="dsrc">PAPER ENGINE: SIMULATED DATA</span> <button id="kebab" aria-label="Menu">⋮</button></div></header><div id="kmenu" hidden></div>
+<span class="b on">PAPER: ON</span> <span class="b off">LIVE: OFF (locked)</span> <span class="b w" id="lvb">FEED: DEMO</span> <span class="b w" id="dsrc">PAPER ENGINE: SIMULATED DATA</span> <button id="bell" aria-label="Notifications">🔔<span id="bellN" class="b off" hidden>0</span></button><button id="kebab" aria-label="Menu">⋮</button></div></header><div id="kmenu" hidden></div><div id="ntPanel" hidden></div>
 <div class="bar">
 <button class="g" id="bStart">Start</button><button id="bPause">Pause</button><button class="r" id="bStop">Stop</button>
 <select id="sty" style="width:auto"><option value="auto">Strategy: Auto</option><option value="scalp">Scalping</option><option value="intraday">Intraday</option></select>
@@ -63,15 +77,16 @@ section.sheet.a{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:
 <section id="t-dash" class="a">
 <div class="grid" id="stats" data-v="dash paper"></div>
 <div class="grid" id="idx" data-v="dash market"></div>
+<div class="card" data-v="market"><h2>Search &amp; watchlist</h2><input id="wq" placeholder="Search symbol or name, e.g. RELIANCE" autocomplete="off"><div id="wres"></div><div class="note">Only instruments with a verified Upstox key can be watched. Others show INSTRUMENT MAPPING NOT AVAILABLE. The watchlist is the set subscribed on the Worker (Settings → API → Live data).</div></div>
 <div class="card" data-v="dash market"><h2>Live market · Upstox V3 via Worker <span class="b w" id="lvb2">DEMO</span></h2><div class="note" id="lvNote"></div><div class="tw"><table id="lvTbl" style="min-width:900px"></table></div></div>
-<div class="card" data-v="dash chart"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>Candlestick chart <span class="b w" id="cbadge">SIMULATED</span></h2><div style="display:flex;gap:6px;flex-wrap:wrap"><select id="csrc" style="width:auto"><option value="live">Live (Upstox)</option><option value="sim">Simulated demo</option></select><select id="ctf" style="width:auto"><option value="1">1m</option><option value="5">5m</option><option value="15">15m</option></select><select id="csym" style="width:auto"></select></div></div><canvas id="cv"></canvas><div class="note" id="cnote"></div></div>
+<div class="card" data-v="dash chart"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>Candlestick chart <span class="b w" id="cbadge">SIMULATED</span></h2><div style="display:flex;gap:6px;flex-wrap:wrap"><select id="csrc" style="width:auto"><option value="live">Live (Upstox)</option><option value="sim">Simulated demo</option></select><select id="ctf" style="width:auto"><option value="1">1m</option><option value="5">5m</option><option value="15">15m</option></select><select id="csym" style="width:auto"></select></div></div><canvas id="cv"></canvas><div class="note" id="cread"></div><div class="note" id="cind"></div><div class="note" id="cnote"></div></div>
 <div class="card" data-v="dash paper"><h2>Open positions (PAPER)</h2><div id="pos"></div></div>
 <div class="card" data-v="ai"><h2>AI stock analysis <span class="b w">NOT AVAILABLE YET</span></h2><div class="note">Per-stock AI analysis needs an AI backend and candle history. Neither exists yet, so no indicators, targets or BUY/SELL calls are shown here rather than invented ones. The rule-based market summary (simulated data) is shown below.</div></div>
 <div class="card" data-v="dash ai"><h2>Market analysis <span class="b">Rule-Based Analysis · AI API not connected · on simulated data</span></h2><div id="ai"></div></div>
 <div class="card" data-v="dash"><h2>Bot activity log</h2><div class="log" id="logs"></div></div>
 </section>
 
-<section id="t-scan"><div class="card"><h2>Sector scan → top 10 stocks <span class="b w">SIMULATED – not real market data</span></h2><div class="note" id="sec"></div><div class="tw"><table id="scan"></table></div></div></section>
+<section id="t-scan"><div class="card" id="scBar"></div><div class="card"><h2>Sector scan → top 10 stocks <span class="b w">SIMULATED – not real market data</span></h2><div class="note" id="sec"></div><div class="tw"><table id="scan"></table></div></div></section>
 
 <section id="t-hist"><div class="card"><h2>Trade history (PAPER TRADES)</h2><div class="note" id="htot"></div><div class="tw"><table id="hist" style="min-width:640px"></table></div><p><button class="r" id="reset">Reset paper account</button></p></div></section>
 
@@ -80,15 +95,19 @@ section.sheet.a{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:
 <label>AI provider</label><select id="aiProv"><option value="">None</option><option>Anthropic</option><option>OpenAI</option><option>Other</option></select><label>Model name</label><input id="aiModel">
 <label>Analysis language</label><select id="aiLang"><option value="hi">Hindi</option><option value="en">English</option></select><label>Analysis detail</label><select id="aiDet"><option value="basic">Basic</option><option value="standard">Standard</option><option value="advanced">Advanced</option></select>
 <label>Auto-analysis</label><select id="aiAuto"><option value="0">Off</option><option value="1">On</option></select><label>Request timeout (seconds)</label><input id="aiTo" type="number"><p><button id="aiTest">Test backend status</button></p><div class="note" id="aiSt"></div></div>
-<div class="card" data-cat="scan"><h2>Scanner configuration <span class="b w">SIMULATED</span></h2><label>Top results</label><select id="scTop"><option>5</option><option>10</option><option>20</option></select><label>Show signals</label><select id="scSig"><option value="ALL">All</option><option value="BUY">BUY</option><option value="SELL">SELL</option><option value="WAIT">WAIT / NO TRADE</option></select>
-<div class="note">Market (NSE/BSE), segment, volume, liquidity and refresh filters are not available yet: the scanner runs on simulated data only.</div></div>
+<div class="card" data-cat="scan"><h2>Scanner configuration <span class="b w">SIMULATED</span></h2><div id="scSet"></div><div class="note">The scanner runs on simulated candles only. BSE has no data here, so it shows nothing. Minimum volume uses simulated volume. Segment (equity/F&amp;O) and refresh-interval options are not available.</div></div>
 <div class="card" data-cat="chart"><h2>Chart configuration</h2><label>Default timeframe (live chart)</label><select id="chTf"><option value="1">1m</option><option value="5">5m</option><option value="15">15m</option></select><label>Chart style</label><select id="chStyle"><option value="candle">Candlestick</option><option value="line">Line</option></select>
-<label>Grid lines</label><select id="chGrid"><option value="1">On</option><option value="0">Off</option></select><label>Default instrument</label><select id="chSym"></select><div class="note">Indicator overlays, crosshair and auto-scale options are not available yet.</div></div>
-<div class="card" data-cat="paper"><h2>Paper trading</h2><div class="note">Paper trading is always ON and never sends broker orders. Live trading is locked. Capital, risk per trade, daily loss, positions, trades per day, risk-reward, stop-loss/target types, profit protection and square-off time are under <b>Risk</b>.</div><p><button class="r" id="pReset">Reset paper account…</button></p></div>
+<label>Grid lines</label><select id="chGrid"><option value="1">On</option><option value="0">Off</option></select><label>Crosshair (touch or hover to read a candle)</label><select id="chCross"><option value="1">On</option><option value="0">Off</option></select><label>Auto-scale price axis</label><select id="chAuto"><option value="1">On (visible candles)</option><option value="0">Off (all candles)</option></select>
+<label>Default instrument</label><select id="chSym"></select><label>Indicators (live chart)</label><div id="chInd" style="display:flex;gap:6px;flex-wrap:wrap"></div><div class="note">Indicators use the real tick-built candles of the selected timeframe. EMA and VWAP are drawn on the chart; RSI, MACD and ATR show as numbers under it. Each shows N/A until enough candles exist (and VWAP until trustworthy volume exists).</div></div>
+<div class="card" data-cat="notif"><h2>Browser notifications</h2><p><button id="bnBtn">Enable browser alerts</button></p><div class="note" id="bnSt"></div><div class="note">Alerts cover connection changes, paper trades and risk warnings. Sound alerts are not available. WhatsApp is shown as connected only when your backend reports it.</div></div>
+<div class="card" data-cat="paper"><h2>Paper trading <span class="b w">SIMULATED</span></h2><div class="note">Defaults: capital ₹10,000, 3 open positions, 5 trades per day. Change them any time; they are not fixed limits. Saving never closes positions or deletes history. Paper trading never sends broker orders and live trading stays locked.</div>
+<label>Initial virtual capital (INR)</label><input id="pCap" type="number" inputmode="decimal" min="1" step="any"><label>Maximum open positions</label><input id="pMp" type="number" inputmode="numeric" min="1" step="1"><label>Maximum trades per day</label><input id="pMt" type="number" inputmode="numeric" min="1" step="1">
+<p><button class="pri" id="pSave">Save</button> <button id="pCancel">Cancel</button> <button id="pDef">Restore defaults</button></p><div class="note" id="pMsg"></div><div class="note" id="pUse"></div>
+<p><button class="r" id="pReset">Reset paper account…</button></p><div class="note">Reset (separate action, asks you to type RESET) erases all trades and restarts at the configured capital. Risk per trade, daily loss, risk-reward, stop-loss/target types, profit protection and square-off time are under <b>Risk</b>.</div></div>
 <div class="card" data-cat="app"><h2>App preferences</h2><label>Theme</label><select id="uiTheme"></select><label>Layout</label><select id="uiDens"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select>
 <label>Animations</label><select id="uiAnim"><option value="on">On</option><option value="off">Off</option></select><label>Opening view</label><select id="uiView"></select><p><button id="uiReset">Reset appearance</button></p><div class="note">Currency is INR. Preferences are display-only and saved on this device; no keys or secrets are ever stored.</div></div>
 <div class="card" data-cat="risk"><h2>Risk management</h2>
-<label>Starting capital ₹ (applies only after you reset the account)</label><input id="cCap" type="number">
+<label>Initial virtual capital ₹ (changing it adjusts the balance by the difference; history is kept)</label><input id="cCap" type="number">
 <label>Risk per trade %</label><input id="cRisk" type="number" step="0.1"><label>Max daily loss %</label><input id="cDl" type="number" step="0.1">
 <label>Max open positions</label><input id="cMp" type="number"><label>Max trades per day</label><input id="cMt" type="number">
 <label>Stop-loss type</label><select id="cSlT"><option value="atr">ATR multiple</option><option value="fixed">Fixed points</option><option value="pct">Percentage</option><option value="swing">Swing high/low</option></select>
@@ -144,11 +163,11 @@ const fm=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2}),cl
 const tm=t=>new Date(t).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const ist=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));
 const today=()=>{const d=ist();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const DEF=()=>({cap:25000,risk:.5,dl:2,mp:3,mt:5,slT:'atr',slV:1.5,tpT:'rr',tpV:2,rr:2,trail:true,pp:true,te:true,tmax:2,mcl:3,cool:5,mexp:60,sq:'15:15',wa:true});
-function fresh(){return{avail:25000,start:25000,realized:0,pos:[],hist:[],day:today(),dayStart:25000,dayPnl:0,dayN:0,running:false,paused:false,style:'auto',tf:1,logs:[],limit:false,cfg:DEF(),apis:[],lastRep:'',mk:''}}
+const DEF=()=>({cap:10000,risk:.5,dl:2,mp:3,mt:5,slT:'atr',slV:1.5,tpT:'rr',tpV:2,rr:2,trail:true,pp:true,te:true,tmax:2,mcl:3,cool:5,mexp:60,sq:'15:15',wa:true});
+function fresh(){const C0=DEF().cap;return{avail:C0,start:C0,realized:0,pos:[],hist:[],day:today(),dayStart:C0,dayPnl:0,dayN:0,running:false,paused:false,style:'auto',tf:1,logs:[],limit:false,cfg:DEF(),apis:[],lastRep:'',mk:''}}
 let S=(()=>{try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.pos)return Object.assign(fresh(),j,{cfg:Object.assign(DEF(),j.cfg||{})})}catch(e){}return fresh()})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-function log(m,t){S.logs.unshift({t:Date.now(),m,k:t||''});S.logs=S.logs.slice(0,80);save()}
+function log(m,t){if(typeof nt==='function'&&['t','up','dn','e'].includes(t))nt(m,t);S.logs.unshift({t:Date.now(),m,k:t||''});S.logs=S.logs.slice(0,80);save()}
 const be=()=>(ld().be||'').trim().replace(/\/$/,''),hd=()=>({'content-type':'application/json','x-app-key':sessionStorage.getItem('ak')||''});
 async function notify(m,ev){if(!S.cfg.wa)return;const u=be(),e={t:Date.now(),m:m.split('\n')[0],st:'Pending'};S.nl=S.nl||[];S.nl.unshift(e);S.nl=S.nl.slice(0,40);
  const fin=(st,l)=>{e.st=st;log('WhatsApp '+st+': '+e.m,l||'wa');save()};
@@ -183,7 +202,7 @@ function an0(o){const c=o.c;if(c.length<60)return null;const q=c.map(x=>x.c),e9=
  const sty=S.style=='auto'?(a/px>.0012?'intraday':'scalp'):S.style,k=sty=='scalp'?1.2:1.8,rr=sty=='scalp'?2:2.5,d=sig=='SELL'?-1:1;
  return{s:o.s,n:o.n,px,e9:e9[i],e21:e21[i],e50:e50[i],r,a,vw,vx,sig,score,lowVol,sty,rr,dir:d,entry:px,sl:px-d*k*a,tp:px+d*rr*k*a,
  macd:m[i],msig:sg[i],sup:Math.min(...c.slice(-20).map(x=>x.l)),res:Math.max(...c.slice(-20).map(x=>x.h)),
- trend:e9[i]>e21[i]&&e21[i]>e50[i]?'Up':e9[i]<e21[i]&&e21[i]<e50[i]?'Down':'Sideways',chg:(px/o.p0-1)*100,vol:L.v}}
+ trend:e9[i]>e21[i]&&e21[i]>e50[i]?'Up':e9[i]<e21[i]&&e21[i]<e50[i]?'Down':'Sideways',chg:(px/o.p0-1)*100,vol:L.v,bo:px>rs?1:px<sp?-1:0,rev:(r>70&&be)||(r<30&&bu),mom:(m[i]>sg[i]&&r>55)||(m[i]<sg[i]&&r<45)}}
 
 /* ---------- paper engine ---------- */
 function mkt(){const d=ist(),m=d.getHours()*60+d.getMinutes(),wd=d.getDay();if(wd==0||wd==6)return'Closed (weekend)';if(HOLIDAYS.includes(today()))return'Closed (holiday)';return m>=555&&m<=930?'Open':'Closed (hours 9:15–15:30 IST)'}
@@ -191,7 +210,7 @@ function roll(){const t=today();if(S.day!=t){S.day=t;S.dayStart=equity();S.dayN=
 const upl=p=>(D[p.s].px-p.entry)*p.qty*p.dir;
 function equity(){return S.avail+S.pos.reduce((s,p)=>s+p.not+upl(p),0)}
 function canOpen(a){if(!isFinite(a.px)||a.px<=0)return'Invalid price';if(sqT())return'Square-off window';if(dp()<=-S.cfg.dl/100*S.dayStart){if(!S.limit){S.limit=true;log('Daily loss limit reached – new trades stopped','e');notify('Daily loss limit reached')}return'Daily loss limit'}
- if(S.pos.length>=S.cfg.mp)return'Max 3 open positions';if(S.dayN>=S.cfg.mt)return'Max 5 trades/day';if(S.pos.some(p=>p.s==a.s))return'Duplicate position';
+ if(S.pos.length>=S.cfg.mp)return'Max '+S.cfg.mp+' open positions';if(S.dayN>=S.cfg.mt)return'Max '+S.cfg.mt+' trades/day';if(S.pos.some(p=>p.s==a.s))return'Duplicate position';
  let k=0;for(const h of S.hist){if((h.day||dayOf(h.t1))!=today()||h.net>=0)break;k++}if(k>=S.cfg.mcl)return'Max consecutive losses';
  const L=S.hist[0];if(L&&L.net<0&&Date.now()-L.t1<S.cfg.cool*60000)return'Cooldown after loss';
  const q=qtyFor(a);if(q<1)return'Quantity below 1';if(S.pos.reduce((z,p)=>z+p.not,0)+q*a.entry>S.cfg.mexp/100*equity())return'Max capital exposure';return null}
@@ -226,8 +245,8 @@ function render(){const m=mkt();$('#dsrc').textContent=!navigator.onLine?'BROWSE
  const sc=ALL.filter(o=>!o.idx).map(an).filter(Boolean),b=sc.filter(x=>x.sig=='BUY').length,s=sc.filter(x=>x.sig=='SELL').length,top=[...sc].sort((a,b)=>b.score-a.score)[0];
  $('#ai').innerHTML=`Signals now: <b class="up">${b} BUY</b>, <b class="dn">${s} SELL</b> of ${sc.length} stocks. Best setup: <b>${top?top.s:'–'}</b> (${top?top.trend+' trend, score '+top.score+'/9':''}). `+(dp()<=-S.cfg.dl/100*S.dayStart?'<b class="dn">Daily loss limit reached – no new trades.</b>':'Risk rules active: 0.5% per trade, 2% daily loss, RR ≥ 1:2.');
  $('#logs').innerHTML=S.logs.slice(0,30).map(l=>`<div class="${l.k}"><span class="m">${tm(l.t)}</span> ${l.m}</div>`).join('')}
- if(t=='t-scan')scanner();if(t=='t-hist')hist();if(t=='t-set')$('#nlog').innerHTML=(S.nl||[]).map(n=>`<div><span class="m">${tm(n.t)}</span> <b class="${n.st=='Sent'?'up':n.st=='Pending'?'':'dn'}">${n.st}</b> ${n.m}</div>`).join('')||'<span class="m">No notifications yet.</span>';lvRender(t)}
-function scanner(){const r=rank().filter(x=>UI.sig==='ALL'||(x.sig||'WAIT')===UI.sig).slice(0,UI.topN),sr=secRank();$('#sec').innerHTML='<b>Sector activity (1 = most active; only top 3 sectors can open trades)</b><br>'+sr.map((z,i)=>`${i+1}. ${z.n}: score ${z.sc.toFixed(1)}, rel.vol ${z.vx.toFixed(1)}x, ${(z.br*100).toFixed(0)}% stocks in uptrend`).join('<br>');
+ if(t=='t-scan')scanner();if(t=='t-hist')hist();if(t=='t-set')$('#nlog').innerHTML=(S.nl||[]).map(n=>`<div><span class="m">${tm(n.t)}</span> <b class="${n.st=='Sent'?'up':n.st=='Pending'?'':'dn'}">${n.st}</b> ${n.m}</div>`).join('')||'<span class="m">No notifications yet.</span>';lvRender(t);if(t==='t-set')paperUse()}
+function scanner(){const r=rank().filter(scanPass).slice(0,UI.topN),sr=secRank();$('#sec').innerHTML='<b>Sector activity (1 = most active; only top 3 sectors can open trades)</b><br>'+sr.map((z,i)=>`${i+1}. ${z.n}: score ${z.sc.toFixed(1)}, rel.vol ${z.vx.toFixed(1)}x, ${(z.br*100).toFixed(0)}% stocks in uptrend`).join('<br>');
  $('#scan').innerHTML='<tr><th>Stock</th><th>LTP</th><th>Sim chg%</th><th>Volume</th><th>RSI</th><th>EMA 9/21/50</th><th>MACD</th><th>VWAP</th><th>Trend</th><th>Signal</th><th>Entry</th><th>SL</th><th>Target</th><th>Reason</th></tr>'+
  r.map(x=>`<tr><td>${x.s}<br><span class="m">${SEC[x.s]}</span></td><td>${x.px.toFixed(2)}</td><td class="${cl(x.chg)}">${x.chg.toFixed(2)}</td><td>${Math.round(x.vol).toLocaleString('en-IN')} (${x.vx.toFixed(1)}x)</td><td>${x.r.toFixed(0)}</td><td>${x.e9.toFixed(1)}/${x.e21.toFixed(1)}/${x.e50.toFixed(1)}</td><td class="${cl(x.macd-x.msig)}">${x.macd.toFixed(2)}</td><td>${x.vw.toFixed(1)}</td><td class="${x.trend=='Up'?'up':x.trend=='Down'?'dn':''}">${x.trend}</td>
  <td>${x.sig?`<span class="sg ${x.sig}">${x.sig}</span>`:x.r>70?'<span class="m">WAIT: overbought</span>':x.r<30?'<span class="m">WAIT: oversold</span>':x.lowVol?'<span class="m">WAIT: low volatility</span>':`<span class="m">WAIT ${x.score}/9</span>`}</td>${x.sig?`<td>${x.entry.toFixed(2)}</td><td>${x.sl.toFixed(2)}</td><td>${x.tp.toFixed(2)}</td>`:'<td>–</td><td>–</td><td>–</td>'}<td>${x.sig?`${x.trend} trend, RSI ${x.r.toFixed(0)}, volume ${x.vx.toFixed(1)}x, ${x.sig=='BUY'?'above':'below'} VWAP, MACD and index trend agree`:(x.why||'Confirmations incomplete')}</td></tr>`).join('')}
@@ -236,7 +255,7 @@ function chart(){chartMeta();if($('#csrc').value==='live')return liveChart($('#c
  const c=[...o.c.slice(-50),o.cur].filter(Boolean),q=o.c.map(x=>x.c),e9=ema(q,9).slice(-c.length),e21=ema(q,21).slice(-c.length);
  const pos=S.pos.find(p=>p.s==o.s);let hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l));if(pos){hi=Math.max(hi,pos.tp,pos.sl);lo=Math.min(lo,pos.tp,pos.sl)}
  const pad=(hi-lo)*.05||1;hi+=pad;lo-=pad;const y=v=>H-(v-lo)/(hi-lo)*H,w=(W-50)/c.length;
- g.font='10px sans-serif';g.fillStyle='#8b9bb0';g.strokeStyle='#243040';for(let i=0;i<5;i++){const v=lo+(hi-lo)*i/4;g.beginPath();g.moveTo(0,y(v));g.lineTo(W-48,y(v));g.stroke();g.fillText(v.toFixed(1),W-46,y(v)+3)}
+ const K=cc();g.font='10px sans-serif';g.fillStyle=K.axis;g.strokeStyle=K.grid;for(let i=0;i<5;i++){const v=lo+(hi-lo)*i/4;g.beginPath();g.moveTo(0,y(v));g.lineTo(W-48,y(v));g.stroke();g.fillText(v.toFixed(1),W-46,y(v)+3)}
  c.forEach((x,i)=>{const cx=i*w+w/2,u=x.c>=x.o;g.strokeStyle=g.fillStyle=u?'#22c58b':'#f0566b';g.beginPath();g.moveTo(cx,y(x.h));g.lineTo(cx,y(x.l));g.stroke();g.fillRect(cx-w*.35,Math.min(y(x.o),y(x.c)),w*.7,Math.max(1,Math.abs(y(x.o)-y(x.c))))});
  [[e9,'#5aa9ff'],[e21,'#e8b84a']].forEach(([e,col])=>{g.strokeStyle=col;g.beginPath();e.forEach((v,i)=>i?g.lineTo(i*w+w/2,y(v)):g.moveTo(w/2,y(v)));g.stroke()});
  if(pos)[[pos.entry,'#8b9bb0','Entry'],[pos.sl,'#f0566b','SL'],[pos.tp,'#22c58b','TP']].forEach(([v,col,t])=>{g.strokeStyle=g.fillStyle=col;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,y(v));g.lineTo(W-48,y(v));g.stroke();g.setLineDash([]);g.fillText(t,4,y(v)-3)})}
@@ -314,7 +333,7 @@ $('#cRr').oninput=()=>{const v=String(parseFloat($('#cRr').value));$('#cRrS').va
 $('#saveCfg').onclick=()=>{const n={};for(const[i,k]of Object.entries(RF)){let v=$('#'+i).value;if(['slT','tpT','sq'].includes(k))n[k]=v;else if(['pp','te','wa'].includes(k))n[k]=v=='1';else{v=parseFloat(v);if(!(v>0)){alert('Invalid value: '+i);return}n[k]=v}}
  if(!/^\d{1,2}:\d{2}$/.test(n.sq)){alert('Time must look like 15:15');return}
  if((n.risk>2||n.dl>10||n.mp>10)&&!confirm('These limits are aggressive. Continue?'))return;
- Object.assign(S.cfg,n);save();$('#cfgRes').textContent='Saved. Starting capital applies only after an explicit reset.';render()};
+ const pr=paperApply(n.cap,n.mp,n.mt);if(!pr.ok){$('#cfgRes').textContent=pr.msg;return}Object.assign(S.cfg,n);save();$('#cfgRes').textContent='Saved. '+pr.msg;paperLoad();render()};
 $('#saveSet').addEventListener('click',()=>{S.cfg.wa=$('#cWa').value=='1';save();$('#whu').textContent=(be()||'your-backend-url')+'/webhook'});
 $('#waTest').onclick=()=>notify('Test message from your paper trading bot','test');$('#whu').textContent=(be()||'your-backend-url')+'/webhook';
 $('#ak').value=sessionStorage.getItem('ak')||'';$('#ak').oninput=e=>sessionStorage.setItem('ak',e.target.value);
@@ -353,7 +372,7 @@ function lvSave(){try{localStorage.setItem('paperbot_lv',JSON.stringify({url:LV.
 function lvLoad(){let j={};try{j=JSON.parse(localStorage.getItem('paperbot_lv'))||{}}catch(e){}
  if(typeof j.url==='string'&&j.url.startsWith('wss://'))LV.url=j.url;if(j.mode==='ltpc'||j.mode==='full')LV.mode=j.mode;if(+j.stale>=5&&+j.stale<=600)LV.stale=+j.stale;
  LV.umap=typeof j.map==='string'?j.map:'';LV.user=lvParseMap(LV.umap).ok;LV.sel=new Set(Array.isArray(j.sel)?j.sel:lvMap().map(x=>x.sym))}
-function lvSet(st,err){if(err!==undefined)LV.err=err;LV.state=st;lvRender()}
+function lvSet(st,err){if(err!==undefined)LV.err=err;const ch=LV.state!==st;LV.state=st;if(ch)nt('Live feed: '+st+(LV.err?' — '+LV.err:''),st==='LIVE'?'up':(st==='ERROR'||st==='DISCONNECTED')?'e':'');lvRender()}
 function lvClear(){clearTimeout(LV.ot);clearTimeout(LV.rt);clearInterval(LV.hb);clearInterval(LV.sc)}
 function lvSend(o){const w=LV.ws;if(w&&w.readyState===1){try{w.send(JSON.stringify(o));return true}catch(e){LV.err='send failed'}}return false}
 function lvSync(force){const w=LV.ws;if(!w||w.readyState!==1)return;const want=new Set(lvWant());
@@ -408,7 +427,7 @@ function lvTile(a){const e=lvMap().find(x=>x.sym===a[0]),k=e&&LV.tick[e.key];if(
  return`<div class="tile"><small>${a[1]} ${tag}</small><b>${nf(k.ltp)}</b> <span class="${cl(k.change)}">${k.changePct==null?'N/A':nf(k.changePct)+'%'}</span><small>Prev close ${nf(k.cp)} · tick ${tm(k.rx)} IST</small></div>`}
 function lvRows(){const dim=LV.state==='LIVE'?'':' class="m"';return lvMap().filter(x=>LV.sel.has(x.sym)).map(x=>{const k=LV.tick[x.key];
  if(!k)return`<tr class="m"><td>${esc(x.sym)}</td><td colspan="13">${LV.bad.has(x.key)?'Rejected by Worker: '+esc(LV.bad.get(x.key)):'No valid tick yet'}</td></tr>`;const d=k.ohlc&&k.ohlc.day||{};
- return`<tr${dim}><td>${esc(x.sym)}</td><td>${nf(k.ltp)}</td><td class="${cl(k.change)}">${nf(k.change)}</td><td class="${cl(k.change)}">${k.changePct==null?'N/A':nf(k.changePct)+'%'}</td><td>${nf(d.open)}</td><td>${nf(d.high)}</td><td>${nf(d.low)}</td><td>${nf(k.cp)}</td><td>${nf(/_INDEX\|/.test(x.key)||k.kind==='index'?undefined:k.volume,0)}</td><td>${nf(k.bid&&k.bid.price)}</td><td>${nf(k.ask&&k.ask.price)}</td><td>${nf(k.totalBuyQty,0)}</td><td>${nf(k.totalSellQty,0)}</td><td>${tm(k.rx)}</td></tr>`}).join('')}
+ return`<tr${dim}><td data-label="Instrument">${esc(x.sym)}</td><td data-label="LTP">${nf(k.ltp)}</td><td data-label="Change" class="${cl(k.change)}">${nf(k.change)}</td><td data-label="Change %" class="${cl(k.change)}">${k.changePct==null?'N/A':nf(k.changePct)+'%'}</td><td data-label="Open">${nf(d.open)}</td><td data-label="High">${nf(d.high)}</td><td data-label="Low">${nf(d.low)}</td><td data-label="Prev close">${nf(k.cp)}</td><td data-label="Volume">${nf(/_INDEX\|/.test(x.key)||k.kind==='index'?undefined:k.volume,0)}</td><td data-label="Bid">${nf(k.bid&&k.bid.price)}</td><td data-label="Ask">${nf(k.ask&&k.ask.price)}</td><td data-label="Buy qty">${nf(k.totalBuyQty,0)}</td><td data-label="Sell qty">${nf(k.totalSellQty,0)}</td><td data-label="Updated (IST)">${tm(k.rx)}</td></tr>`}).join('')}
 function lvRender(tab){const t=tab||document.querySelector('section.a').id,s=LV.state,b=$('#lvb'),b2=$('#lvb2');
  const c=s==='LIVE'?'b on':(s==='STALE'||s==='CONNECTING'||s==='CONNECTED'||s==='DEMO')?'b w':'b off';
  b.textContent='FEED: '+s;b.className=c;
@@ -475,7 +494,7 @@ function ceInfo(sym){const m=lvMap().find(x=>x.sym===sym);
  if(s==='STALE'||age>LV.stale*1000)return{st:'STALE',cls:'b w',msg:'No new valid tick for '+Math.round(age/1000)+' s.',key};
  if(Date.now()-tk.ltt>120000)return{st:'SNAPSHOT',cls:'b w',msg:'Feed is live; last trade was at '+hm(tk.ltt)+' IST (market closed or no recent trades).',key};
  return{st:'LIVE',cls:'b on',msg:'',key}}
-function chartMeta(){const live=$('#csrc').value==='live',b=$('#cbadge'),n=$('#cnote');$('#ctf').disabled=!live;
+function chartMeta(){$('#cind').textContent='';$('#cread').textContent='';const live=$('#csrc').value==='live',b=$('#cbadge'),n=$('#cnote');$('#ctf').disabled=!live;
  if(!live){b.textContent='SIMULATED';b.className='b w';n.textContent='Simulated demo candles from the paper engine – not real market data.';return}
  const sym=$('#csym').value,i=ceInfo(sym),e=i.key&&CE[i.key],tf=+$('#ctf').value||1;b.textContent=i.st;b.className=i.cls;
  let t='Live candles ('+tf+'m) are built in this browser from real Upstox ticks';
@@ -490,19 +509,78 @@ function liveChart(sym){const cv=$('#cv'),W=cv.clientWidth,H=cv.clientHeight;if(
  if(!list.length){g.fillStyle='#8b9bb0';g.textAlign='center';g.fillText(i.st,W/2,H/2-6);g.font='10px sans-serif';g.fillText((i.msg||'No live candle yet').slice(0,70),W/2,H/2+10);g.textAlign='left';return}
  const N=W<420?40:60,end=list[list.length-1].t,start=end-(N-1)*ms,vis=list.filter(c=>c.t>=start);
  const volOk=c=>c.hv&&c.vok&&c.v>0,hasV=vis.some(volOk),AX=14,VH=hasV?Math.round(H*.18):0,PH=H-AX-VH-4;
- let hi=Math.max(...vis.map(c=>c.h)),lo=Math.min(...vis.map(c=>c.l));const pad=(hi-lo)*.08||hi*.0005||1;hi+=pad;lo-=pad;
+ const rg=UI.auto?vis:list;let hi=Math.max(...rg.map(c=>c.h)),lo=Math.min(...rg.map(c=>c.l));const pad=(hi-lo)*.08||hi*.0005||1;hi+=pad;lo-=pad;
  const y=v=>PH-(v-lo)/(hi-lo)*PH,w=(W-50)/N,dim=(i.st==='LIVE'||i.st==='SNAPSHOT')?1:.45,vmax=Math.max(1,...vis.filter(volOk).map(c=>c.v));
- g.globalAlpha=dim;g.font='10px sans-serif';g.strokeStyle='#243040';g.fillStyle='#8b9bb0';
+ const K=cc();g.globalAlpha=dim;g.font='10px sans-serif';g.strokeStyle=K.grid;g.fillStyle=K.axis;
  for(let k=0;k<5;k++){const v=lo+(hi-lo)*k/4;if(UI.grid){g.beginPath();g.moveTo(0,y(v));g.lineTo(W-48,y(v));g.stroke()}g.fillText(v.toFixed(2),W-46,y(v)+3)}
  vis.forEach(c=>{const cx=(c.t-start)/ms*w+w/2,col=c.c>c.o?'#22c58b':c.c<c.o?'#f0566b':'#8b9bb0';g.strokeStyle=g.fillStyle=col;if(UI.cstyle!=='line'){g.beginPath();g.moveTo(cx,y(c.h));g.lineTo(cx,y(c.l));g.stroke();
   g.fillRect(cx-w*.35,Math.min(y(c.o),y(c.c)),w*.7,Math.max(1,Math.abs(y(c.o)-y(c.c))))}
   if(volOk(c)){const vh=Math.max(1,c.v/vmax*(VH-2));g.globalAlpha=dim*.45;g.fillRect(cx-w*.35,PH+4+VH-vh,w*.7,vh);g.globalAlpha=dim}});
  if(UI.cstyle==='line'){g.strokeStyle='#5aa9ff';g.beginPath();vis.forEach((c,i)=>{const cx=(c.t-start)/ms*w+w/2;i?g.lineTo(cx,y(c.c)):g.moveTo(cx,y(c.c))});g.stroke()}
- g.fillStyle='#8b9bb0';const st=Math.ceil(N/5);for(let k=0;k<N;k+=st){const x=k*w;g.fillText(hm(start+k*ms),Math.min(x,W-84),H-3)}
+ g.fillStyle=K.axis;const st=Math.ceil(N/5);for(let k=0;k<N;k+=st){const x=k*w;g.fillText(hm(start+k*ms),Math.min(x,W-84),H-3)}
+ const IN=indCalc(list);CH.geo={start,ms,w,N,PH,W,H};
+ const lineOf=(arr,col,from)=>{g.strokeStyle=col;g.beginPath();let on=false;list.forEach((c,i)=>{if(c.t<start||arr[i]==null||i<from)return;const cx=(c.t-start)/ms*w+w/2;if(!on){g.moveTo(cx,y(arr[i]));on=true}else g.lineTo(cx,y(arr[i]))});g.stroke()};
+ if(UI.ind.ema&&IN.e21){lineOf(IN.e9,'#5aa9ff',8);lineOf(IN.e21,'#e8b84a',20)}if(UI.ind.vwap&&IN.vw)lineOf(IN.vw,'#c084fc',0);
+ $('#cind').textContent=IN.txt.join(' · ');
+ if(UI.cross&&CH.t){const c=vis.find(z=>z.t===CH.t);if(c){const cx=(c.t-start)/ms*w+w/2;g.setLineDash([2,3]);g.strokeStyle=K.axis;g.beginPath();g.moveTo(cx,0);g.lineTo(cx,PH);g.moveTo(0,y(c.c));g.lineTo(W-48,y(c.c));g.stroke();g.setLineDash([]);$('#cread').textContent=hm(c.t)+' IST  O '+c.o.toFixed(2)+'  H '+c.h.toFixed(2)+'  L '+c.l.toFixed(2)+'  C '+c.c.toFixed(2)+'  Vol '+(c.hv&&c.vok?nf(c.v,0):'N/A')}else $('#cread').textContent=''}else $('#cread').textContent=UI.cross?'Touch or hover the chart to read a candle.':'';
  const lc=list[list.length-1].c;g.setLineDash([3,3]);g.strokeStyle='#5aa9ff';g.beginPath();g.moveTo(0,y(lc));g.lineTo(W-48,y(lc));g.stroke();g.setLineDash([]);g.fillStyle='#5aa9ff';g.fillText(lc.toFixed(2),W-46,y(lc)-3);g.globalAlpha=1}
 lvInit();
+/* ---------- Phase 1.5: notifications, paper configuration, watchlist search, scanner filters, chart indicators ---------- */
+const NT=[],CH={t:0,geo:null};let ntUnread=0;
+const cc=()=>{let g='#243040',a='#8b9bb0';try{const q=getComputedStyle(document.documentElement);g=q.getPropertyValue('--grid').trim()||g;a=q.getPropertyValue('--axis').trim()||a}catch(e){}return{grid:g,axis:a}};
+function nt(m,t){NT.unshift({t:Date.now(),m:String(m).slice(0,160),k:t||''});if(NT.length>50)NT.pop();ntUnread++;ntRender();
+ if(typeof UI!=='undefined'&&UI.bn&&typeof Notification!=='undefined'&&Notification.permission==='granted'&&['t','up','dn','e'].includes(t)){try{new Notification('AI-BOAT',{body:String(m).slice(0,120)})}catch(e){}}}
+function ntRender(){const b=$('#bellN');b.textContent=ntUnread;b.hidden=!ntUnread;const p=$('#ntPanel');if(p.hidden)return;
+ p.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 10px;align-items:center"><b>Notifications</b><span><button data-n="bn">'+(UI.bn?'Browser alerts: on':'Browser alerts')+'</button> <button data-n="clr">Clear</button></span></div>'+(NT.length?NT.map(n=>`<div class="ntI ${esc(n.k)}"><span class="m">${tm(n.t)}</span> ${esc(n.m)}</div>`).join(''):'<div class="m" style="padding:10px">No notifications yet.</div>')}
+function bnToggle(){if(typeof Notification==='undefined'){$('#bnSt').textContent='This browser does not support notifications.';return}
+ if(UI.bn){UI.bn=false;uiSave();$('#bnSt').textContent='Browser alerts are off.';ntRender();return}
+ Notification.requestPermission().then(p=>{UI.bn=p==='granted';uiSave();$('#bnSt').textContent=p==='granted'?'Browser alerts are on.':'Permission was not granted ('+p+').';ntRender()})}
+/* paper account configuration: one validated path for the Paper card and the Risk panel */
+const PDEF={cap:10000,mp:3,mt:5};
+function paperUse(){$('#pUse').textContent='Now: open positions '+S.pos.length+' / '+S.cfg.mp+' · trades today '+S.dayN+' / '+S.cfg.mt+' · balance '+fm(S.avail)+' of '+fm(S.start)}
+function paperLoad(){$('#pCap').value=S.start;$('#pMp').value=S.cfg.mp;$('#pMt').value=S.cfg.mt;$('#cCap').value=S.start;$('#cMp').value=S.cfg.mp;$('#cMt').value=S.cfg.mt;paperUse()}
+function paperApply(cap,mp,mt){const err=[];
+ if(!(typeof cap==='number'&&isFinite(cap)&&cap>=1))err.push('Capital must be a positive amount (at least ₹1)');
+ if(!(Number.isInteger(mp)&&mp>=1))err.push('Open positions must be a whole number, 1 or more');
+ if(!(Number.isInteger(mt)&&mt>=1))err.push('Daily trades must be a whole number, 1 or more');
+ if(err.length)return{ok:false,msg:err.join('. ')+'.'};
+ cap=Math.round(cap*100)/100;const d=Math.round((cap-S.start)*100)/100;
+ if(d<0&&S.avail+d<-0.005)return{ok:false,msg:'Capital cannot be lowered below the money in open positions ('+fm(S.start-S.avail)+' invested). Close positions first.'};
+ if(d!==0){const was=S.start;S.start=Math.round((S.start+d)*100)/100;S.avail=Math.round((S.avail+d)*100)/100;S.dayStart=Math.max(1,Math.round((S.dayStart+d)*100)/100);log('Paper capital changed '+fm(was)+' → '+fm(S.start)+' (balance adjusted by '+fm(d)+'; trade history unchanged)','t')}
+ S.cfg.cap=cap;S.cfg.mp=mp;S.cfg.mt=mt;save();const w=[];
+ if(S.pos.length>mp)w.push('You have '+S.pos.length+' open positions, above the limit of '+mp+'. They stay open; new entries are blocked until you are within the limit.');
+ if(S.dayN>mt)w.push('You already made '+S.dayN+' trades today, above the limit of '+mt+'. History is unchanged; new entries are blocked for today.');
+ return{ok:true,warn:w,msg:'Capital '+fm(cap)+', max open positions '+mp+', max trades per day '+mt+' applied. Existing positions and history were not changed.'+(w.length?' ⚠ '+w.join(' '):'')}}
+function paperShow(r){const m=$('#pMsg');m.textContent=r.msg;m.className='note '+(r.ok?(r.warn&&r.warn.length?'':'up'):'dn')}
+/* watchlist search over verified instruments only */
+function wsearch(){const q=$('#wq').value.trim().toUpperCase(),mp=lvMap(),seen=new Set(),all=[...SY,...IX].map(a=>({sym:a[0],name:a[1]})).concat(mp.map(x=>({sym:x.sym,name:x.name}))).filter(x=>!seen.has(x.sym)&&seen.add(x.sym));
+ const res=q?all.filter(x=>x.sym.includes(q)||String(x.name).toUpperCase().includes(q)).slice(0,8):[];
+ $('#wres').innerHTML=res.length?res.map(x=>{const m=mp.find(z=>z.sym===x.sym),row='style="grid-template-columns:1fr auto"';
+  if(!m)return`<div class="pos" ${row}><div><b>${esc(x.sym)}</b> <span class="m">${esc(x.name)}</span><br><span class="b off">INSTRUMENT MAPPING NOT AVAILABLE</span></div></div>`;
+  const on=LV.sel.has(x.sym);return`<div class="pos" ${row}><div><b>${esc(x.sym)}</b> <span class="m">${esc(x.name)}</span><br><span class="note">${esc(m.key)} · ${esc(m.src)}</span></div><div><button data-w="t:${esc(x.sym)}">${on?'Remove ★':'Add ☆'}</button> <button data-w="c:${esc(x.sym)}">Chart</button></div></div>`}).join(''):(q?'<span class="m">No match in the verified list.</span>':'')}
+function wAct(a){const[k,sy]=a.split(':');if(!lvMap().some(x=>x.sym===sy))return;
+ if(k==='t'){LV.sel.has(sy)?LV.sel.delete(sy):LV.sel.add(sy);lvSave();lvList();lvSync();wsearch();render()}
+ else{UI.csym=sy;$('#csym').value=sy;$('#chSym').value=sy;uiSave();go('chart')}}
+/* scanner filters (one shared state for the Scanner page and Settings) */
+function scanPass(x){if(UI.sx==='BSE')return false;if(UI.sig!=='ALL'&&(x.sig||'WAIT')!==UI.sig)return false;if(UI.minVol>0&&!(x.vol>=UI.minVol))return false;
+ if(UI.pat==='breakout'&&!x.bo)return false;if(UI.pat==='reversal'&&!x.rev)return false;if(UI.pat==='momentum'&&!x.mom)return false;return true}
+function scanBar(p){const o=(vals,cur,lab)=>vals.map(v=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${lab?lab[v]:v}</option>`).join('');
+ return`<label>Exchange</label><select id="${p}Ex">${o(['ALL','NSE','BSE'],UI.sx,{ALL:'NSE + BSE',NSE:'NSE',BSE:'BSE (no data)'})}</select><label>Signal</label><select id="${p}Sig">${o(['ALL','BUY','SELL','WAIT'],UI.sig,{ALL:'All',BUY:'BUY',SELL:'SELL',WAIT:'WAIT / NO TRADE'})}</select><label>Pattern</label><select id="${p}Pat">${o(['ANY','breakout','reversal','momentum'],UI.pat,{ANY:'Any',breakout:'Breakout',reversal:'Reversal',momentum:'Momentum'})}</select><label>Top results</label><select id="${p}Top">${o([5,10,20],UI.topN)}</select><label>Minimum volume (simulated shares)</label><input id="${p}Min" type="number" min="0" value="${UI.minVol}">`}
+function scanBuild(){$('#scSet').innerHTML=scanBar('sc');$('#scBar').innerHTML='<details><summary><b>Filters</b> <span class="b w">SIMULATED</span> <span class="m">tap to change</span></summary>'+scanBar('sq')+'</details>';
+ for(const p of['sc','sq']){const w=(s,f)=>{$('#'+p+s).onchange=e=>{f(e.target.value,e.target);uiSave();scanBuild();render()}};
+  w('Ex',v=>{UI.sx=['ALL','NSE','BSE'].includes(v)?v:'ALL'});w('Sig',v=>{UI.sig=['ALL','BUY','SELL','WAIT'].includes(v)?v:'ALL'});w('Pat',v=>{UI.pat=['ANY','breakout','reversal','momentum'].includes(v)?v:'ANY'});w('Top',v=>{UI.topN=[5,10,20].includes(+v)?+v:10});w('Min',v=>{UI.minVol=Number.isFinite(+v)&&+v>=0?+v:0})}}
+/* chart indicators from real tick-built candles */
+function indCalc(L){const n=L.length,cl=L.map(c=>c.c),r={n,txt:[],e9:null,e21:null,vw:null},need=(k,m)=>k+' N/A (needs '+m+' candles, have '+n+')';
+ if(n>=21){r.e9=ema(cl,9);r.e21=ema(cl,21)}if(UI.ind.ema&&!r.e21)r.txt.push(need('EMA 9/21',21));
+ let pv=0,vv=0;const day=dayOf(L[n-1].t);const vw=L.map(c=>{if(dayOf(c.t)===day&&c.hv&&c.vok&&c.v>0){pv+=(c.h+c.l+c.c)/3*c.v;vv+=c.v}return vv>0?pv/vv:null});
+ if(vv>0)r.vw=vw;if(UI.ind.vwap)r.txt.push(vv>0?'VWAP '+vw[n-1].toFixed(2):'VWAP N/A (no candle has trustworthy volume yet)');
+ if(UI.ind.ema&&r.e21)r.txt.push('EMA9 '+r.e9[n-1].toFixed(2)+' / EMA21 '+r.e21[n-1].toFixed(2));
+ if(UI.ind.rsi)r.txt.push(n>=15?'RSI(14) '+rsi(cl,14).toFixed(1):need('RSI',15));
+ if(UI.ind.atr)r.txt.push(n>=15?'ATR(14) '+atr(L,14).toFixed(2):need('ATR',15));
+ if(UI.ind.macd){if(n>=35){const e12=ema(cl,12),e26=ema(cl,26),m=e12.map((v,i)=>v-e26[i]),sg=ema(m,9);r.txt.push('MACD '+m[n-1].toFixed(2)+' / signal '+sg[n-1].toFixed(2))}else r.txt.push(need('MACD',35))}
+ return r}
 /* ---------- UI shell: themes, navigation, settings sheet (display preferences only; never secrets) ---------- */
-const UI={theme:'midnight',density:'comfortable',anim:'on',view:'dash',topN:10,sig:'ALL',ctf:'1',cstyle:'candle',grid:true,csym:'NIFTY',ai:{prov:'',model:'',lang:'hi',detail:'standard',auto:'0',timeout:30},prev:'dash'};
+const UI={theme:'midnight',density:'comfortable',anim:'on',view:'dash',topN:10,sig:'ALL',ctf:'1',cstyle:'candle',grid:true,csym:'NIFTY',ai:{prov:'',model:'',lang:'hi',detail:'standard',auto:'0',timeout:30},sx:'ALL',pat:'ANY',minVol:0,ind:{ema:false,vwap:false,rsi:false,macd:false,atr:false},cross:true,auto:true,bn:false,prev:'dash'};
 const NAV=[['dash','Dashboard','t-dash'],['market','Live Market','t-dash'],['ai','AI Analysis','t-dash'],['scan','Scanner','t-scan'],['chart','Charts','t-dash'],['paper','Paper Trading','t-dash'],['hist','Trade History','t-hist'],['set','Settings','t-set']];
 const THEMES=[['midnight','Midnight Dark'],['deep','Deep Black'],['navy','Navy Blue'],['light','Light Mode']],CATS=[['api','API'],['ai','AI'],['risk','Risk'],['scan','Scanner'],['chart','Chart'],['paper','Paper'],['notif','Alerts'],['app','App']];
 function uiSave(){try{const o={...UI};delete o.prev;delete o.cur;delete o.cat;localStorage.setItem('paperbot_ui',JSON.stringify(o))}catch(e){}}
@@ -511,20 +589,22 @@ function uiLoad(){let j={};try{j=JSON.parse(localStorage.getItem('paperbot_ui'))
  if(j.ai&&typeof j.ai==='object')UI.ai={...UI.ai,...j.ai};
  if(!THEMES.some(t=>t[0]===UI.theme))UI.theme='midnight';if(!['comfortable','compact'].includes(UI.density))UI.density='comfortable';if(!['on','off'].includes(UI.anim))UI.anim='on';
  if(!NAV.some(n=>n[0]===UI.view)||UI.view==='set')UI.view='dash';if(![5,10,20].includes(UI.topN))UI.topN=10;if(!['ALL','BUY','SELL','WAIT'].includes(UI.sig))UI.sig='ALL';
- if(!['1','5','15'].includes(UI.ctf))UI.ctf='1';if(!['candle','line'].includes(UI.cstyle))UI.cstyle='candle'}
+ if(!['1','5','15'].includes(UI.ctf))UI.ctf='1';if(!['candle','line'].includes(UI.cstyle))UI.cstyle='candle';
+ if(!['ALL','NSE','BSE'].includes(UI.sx))UI.sx='ALL';if(!['ANY','breakout','reversal','momentum'].includes(UI.pat))UI.pat='ANY';if(!(typeof UI.minVol==='number'&&isFinite(UI.minVol)&&UI.minVol>=0))UI.minVol=0;
+ const gi=j.ind&&typeof j.ind==='object'?j.ind:{};UI.ind={ema:!!gi.ema,vwap:!!gi.vwap,rsi:!!gi.rsi,macd:!!gi.macd,atr:!!gi.atr}}
 function applyUI(){const r=document.documentElement;if(r&&r.setAttribute){r.setAttribute('data-theme',UI.theme);r.setAttribute('data-density',UI.density);r.setAttribute('data-anim',UI.anim)}}
 function go(v){const n=NAV.find(x=>x[0]===v)||NAV[0],sec=n[2];if(n[0]!=='set')UI.prev=n[0];UI.cur=n[0];
  document.querySelectorAll('section').forEach(e=>e.classList.toggle('a',e.id===sec));$('#t-set').classList.toggle('sheet',n[0]==='set');
  document.querySelectorAll('[data-v]').forEach(e=>{e.hidden=!e.dataset.v.split(' ').includes(n[0])});
  document.querySelectorAll('#bnav button,#side button').forEach(b=>b.classList.toggle('a',b.dataset.v===n[0]));
  if(n[0]==='set')setCat(UI.cat||'api');render();if(sec==='t-dash')chart()}
-function setCat(c){UI.cat=c;document.querySelectorAll('[data-cat]').forEach(e=>{e.hidden=e.dataset.cat!==c});document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('a',b.dataset.c===c))}
+function setCat(c){UI.cat=c;document.querySelectorAll('[data-cat]').forEach(e=>{e.hidden=e.dataset.cat!==c});document.querySelectorAll('#setTabs button').forEach(b=>{const on=b.dataset.c===c;b.classList.toggle('a',on);if(on&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest'})})}
 function uiInit(){uiLoad();applyUI();
  const nb=NAV.map(n=>`<button data-v="${n[0]}">${n[1]}</button>`).join('');$('#bnav').innerHTML=nb;$('#side').innerHTML='<div class="logo">AI-BOAT</div>'+nb;
  $('#setTabs').innerHTML=CATS.map(c=>`<button data-c="${c[0]}">${c[1]}</button>`).join('');
  $('#uiTheme').innerHTML=THEMES.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');$('#uiView').innerHTML=NAV.filter(n=>n[0]!=='set').map(n=>`<option value="${n[0]}">${n[1]}</option>`).join('');
  $('#chSym').innerHTML=[...IX,...SY].map(a=>`<option>${a[0]}</option>`).join('');
- const set=(id,v)=>{$(id).value=v};set('#uiTheme',UI.theme);set('#uiDens',UI.density);set('#uiAnim',UI.anim);set('#uiView',UI.view);set('#scTop',String(UI.topN));set('#scSig',UI.sig);set('#chTf',UI.ctf);set('#chStyle',UI.cstyle);set('#chGrid',UI.grid?'1':'0');set('#chSym',UI.csym);
+ const set=(id,v)=>{$(id).value=v};set('#uiTheme',UI.theme);set('#uiDens',UI.density);set('#uiAnim',UI.anim);set('#uiView',UI.view);set('#chTf',UI.ctf);set('#chStyle',UI.cstyle);set('#chGrid',UI.grid?'1':'0');set('#chSym',UI.csym);
  set('#aiProv',UI.ai.prov);set('#aiModel',UI.ai.model);set('#aiLang',UI.ai.lang);set('#aiDet',UI.ai.detail);set('#aiAuto',UI.ai.auto);set('#aiTo',UI.ai.timeout);set('#ctf',UI.ctf);set('#csym',UI.csym);
  $('#aiSt').textContent='AI backend: not connected (nothing is connected unless your backend reports it).';
  $('#bnav').onclick=$('#side').onclick=e=>{const v=e.target.dataset&&e.target.dataset.v;if(v)go(v)};$('#setTabs').onclick=e=>{const c=e.target.dataset&&e.target.dataset.c;if(c)setCat(c)};
@@ -535,13 +615,26 @@ function uiInit(){uiLoad();applyUI();
  document.addEventListener('click',()=>{$('#kmenu').hidden=true});
  const on=(id,f)=>{$(id).onchange=e=>{f(e.target.value);uiSave();applyUI();render();if(!['#aiProv'].includes(id))chart()}};
  on('#uiTheme',v=>{UI.theme=THEMES.some(t=>t[0]===v)?v:'midnight'});on('#uiDens',v=>{UI.density=v==='compact'?'compact':'comfortable'});on('#uiAnim',v=>{UI.anim=v==='off'?'off':'on'});on('#uiView',v=>{UI.view=NAV.some(n=>n[0]===v)?v:'dash'});
- on('#scTop',v=>{UI.topN=[5,10,20].includes(+v)?+v:10});on('#scSig',v=>{UI.sig=v});
+ 
  on('#chTf',v=>{UI.ctf=v;$('#ctf').value=v});on('#chStyle',v=>{UI.cstyle=v==='line'?'line':'candle'});on('#chGrid',v=>{UI.grid=v==='1'});on('#chSym',v=>{UI.csym=v;$('#csym').value=v});
  on('#aiProv',v=>{UI.ai.prov=v});on('#aiModel',v=>{UI.ai.model=String(v).slice(0,60)});on('#aiLang',v=>{UI.ai.lang=v});on('#aiDet',v=>{UI.ai.detail=v});on('#aiAuto',v=>{UI.ai.auto=v});on('#aiTo',v=>{UI.ai.timeout=Math.max(5,Math.min(120,Math.round(+v)||30));$('#aiTo').value=UI.ai.timeout});
  $('#aiTest').onclick=async()=>{$('#aiSt').textContent='Checking…';await poll();$('#aiSt').textContent='AI backend status reported: '+CS.ai+(CS.ai==='Not connected'?' (nothing is connected).':'.')};
  $('#uiReset').onclick=()=>{Object.assign(UI,{theme:'midnight',density:'comfortable',anim:'on'});set('#uiTheme',UI.theme);set('#uiDens',UI.density);set('#uiAnim',UI.anim);applyUI();uiSave()};
  $('#pReset').onclick=()=>$('#reset').onclick();
  $('#ctf').onchange=e=>{UI.ctf=e.target.value;set('#chTf',UI.ctf);uiSave();chart()};$('#csym').onchange=e=>{UI.csym=e.target.value;set('#chSym',UI.csym);uiSave();chart()};
+ scanBuild();paperLoad();$('#pSave').onclick=()=>{const r=paperApply(Number($('#pCap').value),Number($('#pMp').value),Number($('#pMt').value));paperShow(r);if(r.ok){paperLoad();render()}};
+ $('#pCancel').onclick=()=>{paperLoad();paperShow({ok:true,msg:'Changes discarded.'})};
+ $('#pDef').onclick=()=>{const r=paperApply(PDEF.cap,PDEF.mp,PDEF.mt);paperShow(r);if(r.ok){paperLoad();render()}else{$('#pCap').value=PDEF.cap;$('#pMp').value=PDEF.mp;$('#pMt').value=PDEF.mt}};
+ $('#wq').oninput=wsearch;$('#wres').onclick=e=>{const a=e.target.dataset&&e.target.dataset.w;if(a)wAct(a)};
+ $('#bell').onclick=e=>{e.stopPropagation();$('#kmenu').hidden=true;const p=$('#ntPanel');p.hidden=!p.hidden;if(!p.hidden)ntUnread=0;ntRender()};
+ $('#ntPanel').onclick=e=>{e.stopPropagation();const a=e.target.dataset&&e.target.dataset.n;if(a==='clr'){NT.length=0;ntUnread=0;ntRender()}else if(a==='bn')bnToggle()};
+ $('#bnBtn').onclick=bnToggle;$('#bnSt').textContent=typeof Notification==='undefined'?'This browser does not support notifications.':'Permission: '+Notification.permission+(UI.bn?' · alerts on':' · alerts off');
+ document.addEventListener('click',()=>{$('#ntPanel').hidden=true});
+ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#kmenu').hidden)$('#kmenu').hidden=true;else if(!$('#ntPanel').hidden)$('#ntPanel').hidden=true;else if(UI.cur==='set')go(UI.prev||'dash')});
+ $('#chCross').value=UI.cross?'1':'0';$('#chAuto').value=UI.auto?'1':'0';on('#chCross',v=>{UI.cross=v==='1';CH.t=0});on('#chAuto',v=>{UI.auto=v==='1'});
+ const IL=[['ema','EMA 9/21'],['vwap','VWAP'],['rsi','RSI'],['macd','MACD'],['atr','ATR']],ib=()=>{$('#chInd').innerHTML=IL.map(i=>`<button data-i="${i[0]}" class="${UI.ind[i[0]]?'pri':''}">${i[1]}${UI.ind[i[0]]?' ✓':''}</button>`).join('')};ib();
+ $('#chInd').onclick=e=>{const k=e.target.dataset&&e.target.dataset.i;if(!k)return;UI.ind[k]=!UI.ind[k];uiSave();ib();chart()};
+ const cvEl=$('#cv');if(cvEl.addEventListener){const mv=e=>{const G=CH.geo;if(!G||!UI.cross||$('#csrc').value!=='live')return;const r=cvEl.getBoundingClientRect(),k=Math.round((e.clientX-r.left-G.w/2)/G.w);CH.t=G.start+Math.max(0,Math.min(G.N-1,k))*G.ms;liveChart($('#csym').value)};cvEl.addEventListener('pointermove',mv);cvEl.addEventListener('pointerdown',mv);cvEl.addEventListener('pointerleave',()=>{CH.t=0;if($('#csrc').value==='live')liveChart($('#csym').value)})}
  go(UI.view)}
 uiInit();
 $('#sty').value=S.style;$('#tf').value=S.tf;if(S.tf!=1)ALL.forEach(o=>build(o,1));
