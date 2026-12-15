@@ -83,6 +83,19 @@ header#nTop{position:sticky;top:0;z-index:40;background:var(--bg);display:block;
 #bnav svg,#side svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}#bnav span,#side span{pointer-events:none}
 @media(max-width:640px){#hist{min-width:0!important}#hist tr:first-child{display:none}#hist tr{display:grid;grid-template-columns:1fr 1fr;gap:1px 14px;padding:9px 4px;border-bottom:1px solid var(--l)}
 #hist td{display:flex;justify-content:space-between;border:0;padding:2px 0;text-align:right;white-space:normal}#hist td::before{content:attr(data-label);color:var(--m);margin-right:8px;text-align:left}#hist td[colspan]{grid-column:1/-1}#hist td[colspan]::before{content:''}}
+
+/* ===== PART 2 ===== */
+:root{--sb:var(--p)}nav,#side,#kmenu,#ntPanel{background:var(--sb)}
+.pc.vt{padding:10px}.vth{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vth .sp{flex:1}.vth button{min-height:40px;padding:6px 12px}
+.vtc{display:block;width:100%;height:230px;touch-action:pan-y;border:1px solid var(--l);border-radius:8px;background:var(--bg)}
+.vtt{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.vtt button{min-height:38px;padding:4px 12px}.vtt button.a{background:var(--ac);color:#06121f;border-color:var(--ac)}
+.sc{border:1px solid var(--l);border-radius:12px;padding:10px;margin-bottom:8px;background:var(--bg)}.sc .h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.sc .h b{font-size:15px}.sc .sg2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0;font-size:12px}.sc .sg2 span{color:var(--m)}.sc .sg2 b{display:block;color:var(--t);font-size:12px;font-weight:600}
+.sc .qa{display:flex;gap:6px;flex-wrap:wrap}.sc .qa button{flex:1 1 40%;min-height:42px}.sc .ai{font-size:12px;color:var(--m);padding:8px;border:1px dashed var(--l);border-radius:8px;margin-top:8px}
+.rk{display:inline-block;min-width:24px;text-align:center;border-radius:6px;background:var(--p);border:1px solid var(--l);font-size:12px;padding:1px 6px}
+#scMsg{font-size:12px;color:#e8b84a;margin:4px 0}
+.ctr{display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:8px;border:1px solid transparent}.ctr.a{border-color:var(--ac)}.ctr label{flex:1;margin:0}.ctr input[type=color]{width:48px;height:40px;padding:2px}.ctr input[type=text]{width:92px;min-height:40px}.ctr input.bad{border-color:var(--dn)}
+.sw{display:flex;gap:6px;overflow-x:auto;padding:8px 2px}.sw button{flex:0 0 auto;width:34px;height:34px;border-radius:50%;padding:0}
+@media(max-width:640px){.sc .sg2{grid-template-columns:repeat(2,1fr)}}
 </style></head><body>
 <header id="nTop"><div class="r1"><h1>AI-BOAT</h1><span class="b off" id="nLB">LIVE: OFF (locked)</span> <span class="b w" id="lvb">FEED: DEMO</span> <span class="b w" id="dsrc">PAPER ENGINE: SIMULATED DATA</span><span class="sp"></span><div class="nmode" role="group" aria-label="Trading mode"><button id="nPaper" class="a">PAPER</button><button id="nLive" aria-label="Live trading locked">🔒 LIVE</button></div><button id="bell" aria-label="Notifications">🔔<span id="bellN" class="b off" hidden>0</span></button><button id="kebab" aria-label="Menu">⋮</button></div>
 <div id="nLock" hidden></div>
@@ -105,9 +118,13 @@ header#nTop{position:sticky;top:0;z-index:40;background:var(--bg);display:block;
 <div class="card" data-v="dash"><h2>Bot activity log</h2><div class="log" id="logs"></div></div>
 </section>
 
-<section id="t-vt"><div class="card" data-v="vt"><h2>Visual Trades <span class="b w">PAPER · SIMULATED PRICES</span></h2><div class="note">Active paper positions. Per-position charts (Entry / SL / Target / LTP lines) come in PART 2.</div><div id="pos"></div></div></section>
+<section id="t-vt"><div class="card" data-v="vt"><h2>Visual Trades <span class="b w">PAPER · SIMULATED PRICES</span></h2><div class="note">Each position has its own chart built from the paper engine's SIMULATED candles (the same price space as Entry / SL / Target). Live Upstox candles are never mixed into these charts.</div><div id="pos"></div></div></section>
 
-<section id="t-scan"><div class="card" id="scBar"></div><div class="card"><h2>Sector scan → top 10 stocks <span class="b w">SIMULATED – not real market data</span></h2><div class="note" id="sec"></div><div class="tw"><table id="scan"></table></div></div></section>
+<section id="t-scan"><div class="card" data-v="scan"><h2>Scanner <span class="b w">SIMULATED</span> <span class="b off">LIVE SCANNER: UNAVAILABLE</span></h2><div class="note">Scores are "AI Bullish Score" / "AI Bearish Score" computed from simulated candles. They are NOT exchange buyer/seller or market-depth data. A live scanner needs verified live candles and volume for many instruments, which are not available yet.</div>
+<div class="seg" id="scD" style="margin-top:8px"><button data-sd="all" class="a">All</button><button data-sd="bull">Bullish</button><button data-sd="bear">Bearish</button><button data-sd="neu">Neutral</button></div>
+<div class="hf" style="margin-top:8px"><select id="scP"><option value="any">Any pattern</option><option value="mom">Momentum</option><option value="bo">Breakout</option><option value="rev">Reversal</option><option value="hv">High volume</option></select><select id="scT"><option value="5">Top 5</option><option value="10">Top 10</option><option value="20">Top 20</option></select><input id="scQ" placeholder="Search stock"></div><div id="scMsg" hidden></div></div>
+<div id="scL" data-v="scan"></div>
+<details class="card" data-v="scan"><summary>Detailed table &amp; filters (previous view)</summary><div class="card" id="scBar"></div><div class="card"><h2>Sector scan → top 10 stocks <span class="b w">SIMULATED – not real market data</span></h2><div class="note" id="sec"></div><div class="tw"><table id="scan"></table></div></div></details></section>
 
 <section id="t-hist"><div class="card" data-v="trades"><div class="seg"><button id="nTa" class="a" data-nt="act">Active Positions</button><button id="nTh" data-nt="hist">Trade History</button></div></div>
 <div class="card" id="nActC" data-v="trades"><h2>Active positions <span class="b w">PAPER · SIMULATED PRICES</span></h2><div id="nAct"></div></div>
@@ -127,6 +144,7 @@ header#nTop{position:sticky;top:0;z-index:40;background:var(--bg);display:block;
 <label>Initial virtual capital (INR)</label><input id="pCap" type="number" inputmode="decimal" min="1" step="any"><label>Maximum open positions</label><input id="pMp" type="number" inputmode="numeric" min="1" step="1"><label>Maximum trades per day</label><input id="pMt" type="number" inputmode="numeric" min="1" step="1">
 <p><button class="pri" id="pSave">Save</button> <button id="pCancel">Cancel</button> <button id="pDef">Restore defaults</button></p><div class="note" id="pMsg"></div><div class="note" id="pUse"></div>
 <p><button class="r" id="pReset">Reset paper account…</button></p><div class="note">Reset (separate action, asks you to type RESET) erases all trades and restarts at the configured capital. Risk per trade, daily loss, risk-reward, stop-loss/target types, profit protection and square-off time are under <b>Risk</b>.</div></div>
+<div class="card" data-cat="app" id="ctCard"><h2>Theme Customizer <span class="b">live preview</span></h2><div class="note">Colours apply instantly to the whole app. Only colours are saved on this phone, never keys or tokens.</div><div class="seg" id="ctPre" style="flex-wrap:wrap;margin:8px 0"></div><div id="ctRows"></div><div class="note">Tap a colour row, then tap a swatch, use the picker, or type a hex code.</div><div class="sw" id="ctSw"></div><div class="note" id="ctMsg"></div><div class="hf"><button class="pri" id="ctSave">Save Theme</button><button id="ctReset">Reset Theme</button><button class="r" id="ctDef">Restore Default</button></div></div>
 <div class="card" data-cat="app"><h2>App preferences</h2><label>Theme</label><select id="uiTheme"></select><label>Layout</label><select id="uiDens"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select>
 <label>Animations</label><select id="uiAnim"><option value="on">On</option><option value="off">Off</option></select><label>Opening view</label><select id="uiView"></select><p><button id="uiReset">Reset appearance</button></p><div class="note">Currency is INR. Preferences are display-only and saved on this device; no keys or secrets are ever stored.</div></div>
 <div class="card" data-cat="risk"><h2>Risk management</h2>
@@ -283,9 +301,9 @@ function chart(){chartMeta();if($('#csrc').value==='live')return liveChart($('#c
  const pos=S.pos.find(p=>p.s==o.s);let hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l));if(pos){hi=Math.max(hi,pos.tp,pos.sl);lo=Math.min(lo,pos.tp,pos.sl)}
  const pad=(hi-lo)*.05||1;hi+=pad;lo-=pad;const y=v=>H-(v-lo)/(hi-lo)*H,w=(W-50)/c.length;
  const K=cc();g.font='10px sans-serif';g.fillStyle=K.axis;g.strokeStyle=K.grid;for(let i=0;i<5;i++){const v=lo+(hi-lo)*i/4;g.beginPath();g.moveTo(0,y(v));g.lineTo(W-48,y(v));g.stroke();g.fillText(v.toFixed(1),W-46,y(v)+3)}
- c.forEach((x,i)=>{const cx=i*w+w/2,u=x.c>=x.o;g.strokeStyle=g.fillStyle=u?'#22c58b':'#f0566b';g.beginPath();g.moveTo(cx,y(x.h));g.lineTo(cx,y(x.l));g.stroke();g.fillRect(cx-w*.35,Math.min(y(x.o),y(x.c)),w*.7,Math.max(1,Math.abs(y(x.o)-y(x.c))))});
+ c.forEach((x,i)=>{const cx=i*w+w/2,u=x.c>=x.o;g.strokeStyle=g.fillStyle=u?cc().up:cc().dn;g.beginPath();g.moveTo(cx,y(x.h));g.lineTo(cx,y(x.l));g.stroke();g.fillRect(cx-w*.35,Math.min(y(x.o),y(x.c)),w*.7,Math.max(1,Math.abs(y(x.o)-y(x.c))))});
  [[e9,'#5aa9ff'],[e21,'#e8b84a']].forEach(([e,col])=>{g.strokeStyle=col;g.beginPath();e.forEach((v,i)=>i?g.lineTo(i*w+w/2,y(v)):g.moveTo(w/2,y(v)));g.stroke()});
- if(pos)[[pos.entry,'#8b9bb0','Entry'],[pos.sl,'#f0566b','SL'],[pos.tp,'#22c58b','TP']].forEach(([v,col,t])=>{g.strokeStyle=g.fillStyle=col;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,y(v));g.lineTo(W-48,y(v));g.stroke();g.setLineDash([]);g.fillText(t,4,y(v)-3)})}
+ if(pos)[[pos.entry,'#8b9bb0','Entry'],[pos.sl,cc().dn,'SL'],[pos.tp,cc().up,'TP']].forEach(([v,col,t])=>{g.strokeStyle=g.fillStyle=col;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,y(v));g.lineTo(W-48,y(v));g.stroke();g.setLineDash([]);g.fillText(t,4,y(v)-3)})}
 
 /* ---------- WhatsApp-style command console (local only) ---------- */
 function cmd(t){const c=t.trim().toUpperCase(),eq=equity(),u=S.pos.reduce((s,p)=>s+upl(p),0);
@@ -540,7 +558,7 @@ function liveChart(sym){const cv=$('#cv'),W=cv.clientWidth,H=cv.clientHeight;if(
  const y=v=>PH-(v-lo)/(hi-lo)*PH,w=(W-50)/N,dim=(i.st==='LIVE'||i.st==='SNAPSHOT')?1:.45,vmax=Math.max(1,...vis.filter(volOk).map(c=>c.v));
  const K=cc();g.globalAlpha=dim;g.font='10px sans-serif';g.strokeStyle=K.grid;g.fillStyle=K.axis;
  for(let k=0;k<5;k++){const v=lo+(hi-lo)*k/4;if(UI.grid){g.beginPath();g.moveTo(0,y(v));g.lineTo(W-48,y(v));g.stroke()}g.fillText(v.toFixed(2),W-46,y(v)+3)}
- vis.forEach(c=>{const cx=(c.t-start)/ms*w+w/2,col=c.c>c.o?'#22c58b':c.c<c.o?'#f0566b':'#8b9bb0';g.strokeStyle=g.fillStyle=col;if(UI.cstyle!=='line'){g.beginPath();g.moveTo(cx,y(c.h));g.lineTo(cx,y(c.l));g.stroke();
+ vis.forEach(c=>{const cx=(c.t-start)/ms*w+w/2,col=c.c>c.o?cc().up:c.c<c.o?cc().dn:'#8b9bb0';g.strokeStyle=g.fillStyle=col;if(UI.cstyle!=='line'){g.beginPath();g.moveTo(cx,y(c.h));g.lineTo(cx,y(c.l));g.stroke();
   g.fillRect(cx-w*.35,Math.min(y(c.o),y(c.c)),w*.7,Math.max(1,Math.abs(y(c.o)-y(c.c))))}
   if(volOk(c)){const vh=Math.max(1,c.v/vmax*(VH-2));g.globalAlpha=dim*.45;g.fillRect(cx-w*.35,PH+4+VH-vh,w*.7,vh);g.globalAlpha=dim}});
  if(UI.cstyle==='line'){g.strokeStyle='#5aa9ff';g.beginPath();vis.forEach((c,i)=>{const cx=(c.t-start)/ms*w+w/2;i?g.lineTo(cx,y(c.c)):g.moveTo(cx,y(c.c))});g.stroke()}
@@ -554,7 +572,7 @@ function liveChart(sym){const cv=$('#cv'),W=cv.clientWidth,H=cv.clientHeight;if(
 lvInit();
 /* ---------- Phase 1.5: notifications, paper configuration, watchlist search, scanner filters, chart indicators ---------- */
 const NT=[],CH={t:0,geo:null};let ntUnread=0;
-const cc=()=>{let g='#243040',a='#8b9bb0';try{const q=getComputedStyle(document.documentElement);g=q.getPropertyValue('--grid').trim()||g;a=q.getPropertyValue('--axis').trim()||a}catch(e){}return{grid:g,axis:a}};
+const cc=()=>{let g='#243040',a='#8b9bb0',u='#22c58b',d='#f0566b',c='#5aa9ff';try{const q=getComputedStyle(document.documentElement),v=n=>q.getPropertyValue(n).trim();g=v('--grid')||g;a=v('--axis')||a;u=v('--up')||u;d=v('--dn')||d;c=v('--ac')||c}catch(e){}return{grid:g,axis:a,up:u,dn:d,ac:c}};
 function nt(m,t){NT.unshift({t:Date.now(),m:String(m).slice(0,160),k:t||''});if(NT.length>50)NT.pop();ntUnread++;ntRender();
  if(typeof UI!=='undefined'&&UI.bn&&typeof Notification!=='undefined'&&Notification.permission==='granted'&&['t','up','dn','e'].includes(t)){try{new Notification('AI-BOAT',{body:String(m).slice(0,120)})}catch(e){}}}
 function ntRender(){const b=$('#bellN');b.textContent=ntUnread;b.hidden=!ntUnread;const p=$('#ntPanel');if(p.hidden)return;
@@ -610,7 +628,7 @@ function indCalc(L){const n=L.length,cl=L.map(c=>c.c),r={n,txt:[],e9:null,e21:nu
 const UI={theme:'midnight',density:'comfortable',anim:'on',view:'dash',topN:10,sig:'ALL',ctf:'1',cstyle:'candle',grid:true,csym:'NIFTY',ai:{prov:'',model:'',lang:'hi',detail:'standard',auto:'0',timeout:30},sx:'ALL',pat:'ANY',minVol:0,ind:{ema:false,vwap:false,rsi:false,macd:false,atr:false},cross:true,auto:true,bn:false,prev:'dash'};
 const IC={dash:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>',vt:'<svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>',scan:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>',trades:'<svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',set:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>'};
 const NAV=[['dash','Dashboard','t-dash'],['vt','Visual Trades','t-vt'],['scan','Scanner','t-scan'],['trades','Trades','t-hist'],['set','More','t-set']];
-const THEMES=[['midnight','Midnight Dark'],['deep','Deep Black'],['navy','Navy Blue'],['light','Light Mode']],CATS=[['api','API'],['ai','AI'],['risk','Risk'],['scan','Scanner'],['chart','Chart'],['paper','Paper'],['notif','Alerts'],['app','App']];
+const THEMES=[['midnight','Midnight Dark'],['deep','Deep Black'],['navy','Navy Blue'],['light','Light Mode'],['custom','Custom Theme']],CATS=[['api','API'],['ai','AI'],['risk','Risk'],['scan','Scanner'],['chart','Chart'],['paper','Paper'],['notif','Alerts'],['app','App']];
 function uiSave(){try{const o={...UI};delete o.prev;delete o.cur;delete o.cat;localStorage.setItem('paperbot_ui',JSON.stringify(o))}catch(e){}}
 function uiLoad(){let j={};try{j=JSON.parse(localStorage.getItem('paperbot_ui'))||{}}catch(e){}
  for(const k of Object.keys(UI))if(k!=='prev'&&k in j&&typeof j[k]===typeof UI[k])UI[k]=j[k];
@@ -620,7 +638,7 @@ function uiLoad(){let j={};try{j=JSON.parse(localStorage.getItem('paperbot_ui'))
  if(!['1','5','15'].includes(UI.ctf))UI.ctf='1';if(!['candle','line'].includes(UI.cstyle))UI.cstyle='candle';
  if(!['ALL','NSE','BSE'].includes(UI.sx))UI.sx='ALL';if(!['ANY','breakout','reversal','momentum'].includes(UI.pat))UI.pat='ANY';if(!(typeof UI.minVol==='number'&&isFinite(UI.minVol)&&UI.minVol>=0))UI.minVol=0;
  const gi=j.ind&&typeof j.ind==='object'?j.ind:{};UI.ind={ema:!!gi.ema,vwap:!!gi.vwap,rsi:!!gi.rsi,macd:!!gi.macd,atr:!!gi.atr}}
-function applyUI(){const r=document.documentElement;if(r&&r.setAttribute){r.setAttribute('data-theme',UI.theme);r.setAttribute('data-density',UI.density);r.setAttribute('data-anim',UI.anim)}}
+function applyUI(){const r=document.documentElement;if(r&&r.setAttribute){r.setAttribute('data-theme',UI.theme);r.setAttribute('data-density',UI.density);r.setAttribute('data-anim',UI.anim)}ctApply()}
 function go(v){const n=NAV.find(x=>x[0]===v)||NAV[0],sec=n[2];if(n[0]!=='set')UI.prev=n[0];UI.cur=n[0];
  document.querySelectorAll('section').forEach(e=>e.classList.toggle('a',e.id===sec));$('#t-set').classList.toggle('sheet',n[0]==='set');
  document.querySelectorAll('[data-v]:not(button)').forEach(e=>{e.hidden=!e.dataset.v.split(' ').includes(n[0])});
@@ -677,7 +695,7 @@ function nChart(){const c=$('#nChC'),sel=NX.sel;c.hidden=!sel||UI.cur!=='dash';i
 function nRec(){$('#nRec').innerHTML=NX.rec.map(x=>`<button data-r="${esc(x)}">${esc(x)}</button>`).join('')}
 function p1Render(){const v=UI.cur;nPF();nIdx();nChart();
  const P=S.pos.length?S.pos.map(nPosHTML).join(''):'<span class="m">No open positions. Press Start to let the bot paper-trade.</span>';
- if(v==='vt')$('#pos').innerHTML=P;if(v==='trades')$('#nAct').innerHTML=P;
+ if(v==='vt')vtRender();if(v==='scan')scRender();if(v==='trades')$('#nAct').innerHTML=P;
  $('#nActC').hidden=v!=='trades'||NX.tab!=='act';$('#nHistC').hidden=v!=='trades'||NX.tab!=='hist';
  $('#nTa').classList.toggle('a',NX.tab==='act');$('#nTh').classList.toggle('a',NX.tab==='hist')}
 {const _r=render;render=function(){_r();try{p1Render()}catch(e){console.error(e)}}}
@@ -693,7 +711,78 @@ function p1Init(){nRec();
  $('#nHf').onchange=e=>{NX.hf=e.target.value;hist()};$('#nHsd').onchange=e=>{NX.hs=e.target.value;hist()};$('#nHq').oninput=e=>{NX.hq=e.target.value;hist()};
  $('#nAct').onclick=e=>{const id=e.target.dataset&&e.target.dataset.x;if(id){const p=S.pos.find(x=>x.id==id);if(p)close(p,D[p.s].px,'Manual exit');render()}}}
 p1Init();
-uiInit();
+/* ===== PART 2 UI layer: display only; engine, lv*, ce* untouched ===== */
+Object.assign(NX,{vtf:1,vz:40,vo:new Set(),vsig:'',sd:'all',sp:'any',sq:'',sct:0,scO:new Set(),scA:new Set()});
+const PRE={midnight:{bg:'#0c1118',p:'#141b26',sb:'#141b26',l:'#243040',t:'#e6edf5',m:'#8b9bb0',ac:'#5aa9ff',up:'#22c58b',dn:'#f0566b',grid:'#243040'},deep:{bg:'#000000',p:'#0b0c0f',sb:'#0b0c0f',l:'#1c1e24',t:'#e6edf5',m:'#8b9bb0',ac:'#5aa9ff',up:'#22c58b',dn:'#f0566b',grid:'#243040'},navy:{bg:'#0a1430',p:'#10204a',sb:'#10204a',l:'#25386b',t:'#e6edf5',m:'#8b9bb0',ac:'#5aa9ff',up:'#22c58b',dn:'#f0566b',grid:'#243040'},light:{bg:'#eef2f7',p:'#ffffff',sb:'#ffffff',l:'#d3dbe7',t:'#0f1a2b',m:'#566679',ac:'#1766d1',up:'#0f9d6b',dn:'#d6334b',grid:'#d3dbe7'}};
+const CTK=[['bg','Main background'],['p','Card background'],['sb','Secondary background'],['t','Primary text'],['m','Secondary text'],['ac','Accent'],['up','BUY colour'],['dn','SELL colour'],['l','Border'],['grid','Chart grid']],CTV={bg:'--bg',p:'--p',sb:'--sb',t:'--t',m:'--m',ac:'--ac',up:'--up',dn:'--dn',l:'--l',grid:'--grid'},HEX=/^#[0-9a-fA-F]{6}$/;
+const SWC=['#0c1118','#000000','#0a1430','#ffffff','#eef2f7','#141b26','#243040','#e6edf5','#8b9bb0','#5aa9ff','#1766d1','#22c58b','#0f9d6b','#f0566b','#d6334b','#e8b84a','#ff8a3d','#a77bff','#ff6bb5','#2ec4d6','#7ed957','#c0c8d4'];
+let CT={...PRE.midnight},CTs=null,CTk='ac';
+function ctLoad(){try{const j=JSON.parse(localStorage.getItem('ab_custom_theme'));if(j&&typeof j==='object'){const c={...PRE.midnight};for(const k in CTV)if(HEX.test(j[k]))c[k]=j[k];CT=c;CTs={...c}}}catch(e){}}
+function ctApply(){const r=document.documentElement;if(!r||!r.style)return;const on=UI.theme==='custom';for(const k in CTV){if(on)r.style.setProperty(CTV[k],CT[k]);else r.style.removeProperty(CTV[k])}if(on)r.style.setProperty('--axis',CT.m);else r.style.removeProperty('--axis')}
+function ctSync(){document.querySelectorAll('#ctRows .ctr').forEach(r=>{const k=r.dataset.k;r.classList.toggle('a',k===CTk);const[c,t]=r.querySelectorAll('input');if(UI.theme==='custom'){c.value=CT[k];t.value=CT[k]}else{const v=PRE[UI.theme]?PRE[UI.theme][k]:CT[k];c.value=v;t.value=v}t.classList.remove('bad')});document.querySelectorAll('#ctPre button').forEach(b=>b.classList.toggle('a',b.dataset.th===UI.theme));const u=$('#uiTheme');if(u)u.value=UI.theme}
+function ctSet(k,v){if(!HEX.test(v))return false;if(UI.theme!=='custom'){CT={...(PRE[UI.theme]||CT)};UI.theme='custom'}CT[k]=v.toLowerCase();applyUI();ctSync();$('#ctMsg').textContent='Preview only – tap Save Theme to keep it after a refresh.';chart();return true}
+function ctInit(){ctLoad();}
+function ctBuild(){
+ $('#ctPre').innerHTML=THEMES.map(t=>`<button data-th="${t[0]}">${t[1]}</button>`).join('');
+ $('#ctRows').innerHTML=CTK.map(k=>`<div class="ctr" data-k="${k[0]}"><label>${k[1]}</label><input type="color" aria-label="${k[1]} picker"><input type="text" maxlength="7" aria-label="${k[1]} hex"></div>`).join('');
+ $('#ctSw').innerHTML=SWC.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
+ $('#ctPre').onclick=e=>{const t=e.target.dataset&&e.target.dataset.th;if(!t)return;if(t==='custom'&&UI.theme!=='custom'){CT={...(CTs||CT)}}UI.theme=t;applyUI();uiSave();ctSync();chart();$('#ctMsg').textContent=''};
+ $('#ctRows').addEventListener('click',e=>{const r=e.target.closest('.ctr');if(r){CTk=r.dataset.k;document.querySelectorAll('#ctRows .ctr').forEach(x=>x.classList.toggle('a',x===r))}});
+ $('#ctRows').addEventListener('input',e=>{const r=e.target.closest('.ctr');if(!r)return;CTk=r.dataset.k;const v=e.target.value.trim();if(e.target.type==='color'){ctSet(CTk,v)}else{if(HEX.test(v)){e.target.classList.remove('bad');ctSet(CTk,v)}else{e.target.classList.add('bad');$('#ctMsg').textContent='Invalid hex. Use #RRGGBB, e.g. #22c58b. Not applied.'}}});
+ $('#ctSw').onclick=e=>{const c=e.target.dataset&&e.target.dataset.c;if(c)ctSet(CTk,c)};
+ $('#ctSave').onclick=()=>{if(UI.theme!=='custom'){$('#ctMsg').textContent='Choose or edit a colour first (Custom Theme).';return}try{localStorage.setItem('ab_custom_theme',JSON.stringify(CT));CTs={...CT};uiSave();$('#ctMsg').textContent='Saved. Custom theme will load after a refresh.'}catch(e){$('#ctMsg').textContent='Could not save on this browser.'}};
+ $('#ctReset').onclick=()=>{CT={...(CTs||PRE.midnight)};applyUI();ctSync();$('#ctMsg').textContent='Reset to the last saved custom theme.';chart()};
+ $('#ctDef').onclick=()=>{try{localStorage.removeItem('ab_custom_theme')}catch(e){}CTs=null;CT={...PRE.midnight};UI.theme='midnight';applyUI();uiSave();ctSync();chart();$('#ctMsg').textContent='Default theme (Midnight Dark) restored; saved custom colours removed.'};
+ ctSync()}
+/* ---------- Visual Trades ---------- */
+function vtGroup(sym,tf){const o=D[sym];if(!o)return null;const f=tf/Number(S.tf);if(!Number.isInteger(f)||f<1)return null;const all=[...o.c];if(o.cur)all.push(o.cur);const out=[];for(let i=all.length;i>0;i-=f){const q=all.slice(Math.max(0,i-f),i);out.unshift({o:q[0].o,h:Math.max(...q.map(x=>x.h)),l:Math.min(...q.map(x=>x.l)),c:q[q.length-1].c})}return out}
+function vtDraw(cv,sym,p,tf){const o=D[sym],dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!o||!W||!H)return;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);const K=cc(),msg=t=>{g.fillStyle=K.axis;g.font='12px sans-serif';g.fillText(t,10,H/2)};
+ const L=vtGroup(sym,tf);if(!L)return msg('UNAVAILABLE: engine candle is '+S.tf+'m; pick a multiple of it');if(L.length<2)return msg('N/A: not enough candles yet');
+ const c=L.slice(-NX.vz),ltp=o.px;let hi=Math.max(...c.map(x=>x.h),ltp),lo=Math.min(...c.map(x=>x.l),ltp);if(p)[p.entry,p.sl,p.tp].forEach(v=>{hi=Math.max(hi,v);lo=Math.min(lo,v)});
+ const pad=(hi-lo)*.06||1;hi+=pad;lo-=pad;const PW=58,y=v=>H-(v-lo)/(hi-lo)*H,w=(W-PW)/c.length;g.font='10px sans-serif';
+ g.strokeStyle=K.grid;g.fillStyle=K.axis;for(let i=0;i<5;i++){const v=lo+(hi-lo)*i/4;g.beginPath();g.moveTo(0,y(v));g.lineTo(W-PW,y(v));g.stroke();g.fillText(v.toFixed(2),W-PW+4,y(v)+3)}
+ if(p){g.globalAlpha=.12;g.fillStyle=K.up;const a=y(p.entry),b=y(p.tp);g.fillRect(0,Math.min(a,b),W-PW,Math.abs(a-b));g.fillStyle=K.dn;const d=y(p.sl);g.fillRect(0,Math.min(a,d),W-PW,Math.abs(a-d));g.globalAlpha=1}
+ c.forEach((x,i)=>{const cx=i*w+w/2,u=x.c>=x.o;g.strokeStyle=g.fillStyle=u?K.up:K.dn;g.beginPath();g.moveTo(cx,y(x.h));g.lineTo(cx,y(x.l));g.stroke();g.fillRect(cx-w*.35,Math.min(y(x.o),y(x.c)),Math.max(1,w*.7),Math.max(1,Math.abs(y(x.o)-y(x.c))))});
+ const ln=(v,col,tag,dash,lw)=>{g.strokeStyle=col;g.lineWidth=lw||1;g.setLineDash(dash?[5,4]:[]);g.beginPath();g.moveTo(0,y(v));g.lineTo(W-PW,y(v));g.stroke();g.setLineDash([]);g.lineWidth=1;g.fillStyle=col;g.fillRect(W-PW+1,y(v)-7,PW-1,14);g.fillStyle='#fff';g.fillText(v.toFixed(2),W-PW+4,y(v)+3);g.fillStyle=col;g.fillText(tag,4,y(v)-3)};
+ if(p){ln(p.entry,'#8b9bb0','Entry',1);ln(p.sl,K.dn,'SL',1);ln(p.tp,K.up,'Target',1)}ln(ltp,K.ac,'LTP',0,2)}
+const vtDur=t=>{const m=Math.floor((Date.now()-t)/1000);return m>=3600?Math.floor(m/3600)+'h '+Math.floor(m%3600/60)+'m':Math.floor(m/60)+'m '+m%60+'s'};
+function vtCard(p){const o=NX.vo.has(p.id),long=p.dir>0;return`<div class="pc vt" data-pid="${p.id}"><div class="vth"><b>${p.s}</b> <span class="sg ${p.side}">${p.side}</span> <span>${long?'▲ LONG':'▼ SHORT'}</span> <span class="b w">PAPER · SIMULATED</span><span class="sp"></span><b data-f="pl"></b><button data-t="${p.id}" aria-expanded="${o}">${o?'Collapse ▲':'Expand ▼'}</button></div>
+<div class="pg"><span>Qty<b>${p.qty}</b></span><span>Entry<b>${fm(p.entry)}</b></span><span>LTP<b data-f="ltp"></b></span><span>P&amp;L %<b data-f="plp"></b></span><span>Stop Loss<b>${fm(p.sl)}</b></span><span>Target<b>${fm(p.tp)}</b></span><span>Duration<b data-f="dur"></b></span><span>Status<b data-f="st"></b></span></div>
+${o?`<div class="vtt">${[1,5,15].map(t=>`<button data-tf="${t}" class="${NX.vtf===t?'a':''}">${t}m</button>`).join('')}<button data-z="-1" aria-label="Zoom out">−</button><button data-z="1" aria-label="Zoom in">＋</button></div><canvas class="vtc" id="vc-${p.id}"></canvas><div class="note">Simulated candles from the paper engine (engine candle ${S.tf}m). Not live market data. ${NX.vz} candles shown.</div>`:''}
+<button class="r" data-x="${p.id}">Manual paper exit</button></div>`}
+function vtRender(){const el=$('#pos'),sig=S.pos.map(p=>p.id).join()+'|'+[...NX.vo].join()+'|'+NX.vtf+'|'+NX.vz+'|'+S.tf;
+ if(NX.vsig!==sig){NX.vsig=sig;el.innerHTML=S.pos.length?S.pos.map(vtCard).join(''):'<span class="m">No open paper positions. Press Start on the Dashboard, or use Paper BUY/SELL in the Scanner.</span>'}
+ S.pos.forEach(p=>{const c=el.querySelector('[data-pid="'+p.id+'"]');if(!c)return;const px=D[p.s].px,u=upl(p),set=(f,t,k)=>{const e=c.querySelector('[data-f="'+f+'"]');if(e){e.textContent=t;if(k!==undefined)e.className=k}};
+  set('ltp',fm(px));set('pl',fm(u),cl(u));set('plp',(u/p.not*100).toFixed(2)+'%',cl(u));set('dur',vtDur(p.t));set('st','OPEN');
+  const cv=c.querySelector('canvas');if(cv)vtDraw(cv,p.s,p,NX.vtf)})}
+/* ---------- Scanner ---------- */
+const scB=x=>(x.trend==='Up'?3:x.trend==='Sideways'?1:0)+(x.e9>x.e21)+(x.px>x.vw)+(x.macd>x.msig)+(x.r>50&&x.r<=70)+(x.chg>0)+(x.vx>1.1);
+const scS=x=>(x.trend==='Down'?3:x.trend==='Sideways'?1:0)+(x.e9<x.e21)+(x.px<x.vw)+(x.macd<x.msig)+(x.r<50&&x.r>=30)+(x.chg<0)+(x.vx>1.1);
+const scStr=v=>v>=7?'Strong':v>=5?'Moderate':'Weak';
+function scMsg(t){const e=$('#scMsg');e.textContent=t;e.hidden=!t}
+function scCard(x,i,kind){const o=D[x.s],sc=kind==='bull'?scB(x):kind==='bear'?scS(x):Math.max(scB(x),scS(x)),nm=kind==='bull'?'AI Bullish Score':kind==='bear'?'AI Bearish Score':'AI Score (mixed)',ch=x.px-o.p0;
+ const ai=NX.scA.has(x.s)?`<div class="ai"><b>AI Analysis: NOT AVAILABLE</b> (no AI backend connected). Rule-based summary on SIMULATED data: trend ${x.trend}, RSI ${x.r.toFixed(0)}${x.r>70?' (overbought)':x.r<30?' (oversold)':''}, price ${x.px>x.vw?'above':'below'} VWAP, MACD ${x.macd>x.msig?'bullish':'bearish'}, volume ${x.vx.toFixed(1)}× recent average.${x.sig?' Rule engine signal: '+x.sig+' · Entry '+fm(x.entry)+' · SL '+fm(x.sl)+' · Target '+fm(x.tp)+'.':' No rule-engine signal now.'}</div>`:'';
+ return`<div class="sc" data-sym="${x.s}"><div class="h"><span class="rk">#${i+1}</span><b>${x.s}</b><span class="m">${esc(x.n)}</span><span class="b w">SIMULATED</span>${x.sig?`<span class="sg ${x.sig}">${x.sig}</span>`:''}</div>
+<div class="sg2"><span>LTP<b>${fm(x.px)}</b></span><span>Change vs sim base<b class="${cl(ch)}">${ch>=0?'+':''}${ch.toFixed(2)} (${x.chg.toFixed(2)}%)</b></span><span>Volume (sim)<b>${Math.round(x.vol).toLocaleString('en-IN')}</b></span><span>Volume change<b>${x.vx.toFixed(1)}× avg</b></span><span>${nm}<b>${sc}/9 · ${scStr(sc)}</b></span><span>Trend<b>${x.trend}</b></span><span>RSI<b>${x.r.toFixed(0)}</b></span><span>MACD<b class="${cl(x.macd-x.msig)}">${x.macd.toFixed(2)} ${x.macd>x.msig?'▲':'▼'}</b></span><span>EMA 9/21<b>${x.e9.toFixed(1)}/${x.e21.toFixed(1)}</b></span><span>VWAP<b>${x.vw.toFixed(1)}</b></span></div>
+<div class="qa"><button data-a="chart">${NX.scO.has(x.s)?'Hide Chart':'View Chart'}</button><button data-a="ai">AI Analysis</button><button class="g" data-a="buy">Paper BUY</button><button class="r" data-a="sell">Paper SELL</button></div>${NX.scO.has(x.s)?`<canvas class="vtc" style="margin-top:8px;height:190px" id="sc-${x.s}"></canvas><div class="note">Simulated candles (paper engine) · not live data</div>`:''}${ai}</div>`}
+function scRender(force){if(!force&&Date.now()-NX.sct<1500)return;NX.sct=Date.now();
+ let rows=ALL.filter(o=>!o.idx).map(an).filter(Boolean);const q=NX.sq.trim().toUpperCase(),P=NX.sp;
+ rows=rows.filter(x=>(!q||x.s.includes(q)||String(x.n).toUpperCase().includes(q))&&(P==='any'||(P==='mom'&&x.mom)||(P==='bo'&&x.bo!==0)||(P==='rev'&&x.rev)||(P==='hv'&&x.vx>1.5)));
+ const N=UI.topN,srt=(a,f)=>a.sort((u,v)=>f(v)-f(u)||Math.abs(v.chg)-Math.abs(u.chg)).slice(0,N),
+  bull=srt(rows.filter(x=>scB(x)>scS(x)),scB),bear=srt(rows.filter(x=>scS(x)>scB(x)),scS),neu=srt(rows.filter(x=>scS(x)===scB(x)),x=>scB(x));
+ const sec=(t,a,k)=>`<div class="card"><h2>${t} <span class="b w">AI score · SIMULATED</span></h2>${a.length?a.map((x,i)=>scCard(x,i,k)).join(''):'<span class="m">No stocks match. (N/A when fewer than 60 simulated candles exist or filters exclude everything.)</span>'}</div>`;
+ const d=NX.sd;$('#scL').innerHTML=(d==='all'||d==='bull'?sec('Top '+N+' Most Bought / Bullish',bull,'bull'):'')+(d==='all'||d==='bear'?sec('Top '+N+' Most Sold / Bearish',bear,'bear'):'')+(d==='neu'?sec('Neutral / mixed',neu,'neu'):'');
+ NX.scO.forEach(sy=>{const cv=$('#sc-'+sy);if(cv)vtDraw(cv,sy,null,Number(S.tf))})}
+function scTrade(sym,dir){const o=D[sym],a=o&&an(o);if(!a)return scMsg('Not enough simulated candles yet for '+sym+'.');a.dir=dir;a.sig=dir>0?'BUY':'SELL';a.entry=a.px;lv(a,o);if(!a.sig)return scMsg(sym+': '+(a.why||'risk-reward below 1:2')+'. Paper trade not allowed by the risk rules.');
+ const r=canOpen(a);if(r)return scMsg(sym+': blocked – '+r);if(!confirm('Paper '+a.sig+' '+sym+' at '+fm(a.px)+' (SIMULATED price, paper money only)?'))return;const n=S.pos.length;open(a);scMsg(S.pos.length>n?'Paper '+a.sig+' opened for '+sym+' (simulated). See Visual Trades.':sym+': not opened (quantity below 1 for your capital).');render()}
+function p2Init(){ctBuild();
+ $('#pos').addEventListener('click',e=>{const d=e.target.dataset||{};if(d.t){NX.vo.has(d.t)?NX.vo.delete(d.t):NX.vo.add(d.t)}else if(d.tf){NX.vtf=+d.tf}else if(d.z){NX.vz=Math.max(15,Math.min(120,NX.vz-(+d.z)*10))}else return;NX.vsig='';vtRender()});
+ $('#scD').onclick=e=>{const v=e.target.dataset&&e.target.dataset.sd;if(!v)return;NX.sd=v;document.querySelectorAll('#scD button').forEach(b=>b.classList.toggle('a',b.dataset.sd===v));scRender(true)};
+ $('#scP').onchange=e=>{NX.sp=e.target.value;scRender(true)};$('#scT').value=String(UI.topN);$('#scT').onchange=e=>{UI.topN=[5,10,20].includes(+e.target.value)?+e.target.value:10;uiSave();scanBuild();scRender(true)};$('#scQ').oninput=e=>{NX.sq=e.target.value;scRender(true)};
+ $('#scL').onclick=e=>{const a=e.target.dataset&&e.target.dataset.a,c=e.target.closest&&e.target.closest('[data-sym]');if(!a||!c)return;const sy=c.dataset.sym;if(a==='chart')NX.scO.has(sy)?NX.scO.delete(sy):NX.scO.add(sy);else if(a==='ai')NX.scA.has(sy)?NX.scA.delete(sy):NX.scA.add(sy);else if(a==='buy')return scTrade(sy,1);else if(a==='sell')return scTrade(sy,-1);scRender(true)}}
+ctInit();
+p2Init();
+uiInit();ctSync();$('#scT').value=String(UI.topN);
 $('#sty').value=S.style;$('#tf').value=S.tf;if(S.tf!=1)ALL.forEach(o=>build(o,1));
 log('Page loaded. Paper mode ON, live trading OFF, simulated data.');render();setInterval(loop,1000);
 </script></body></html>
