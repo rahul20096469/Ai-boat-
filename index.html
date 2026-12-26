@@ -101,7 +101,28 @@ header#nTop{position:sticky;top:0;z-index:40;background:var(--bg);display:block;
 #chMsgs{min-height:160px;max-height:52vh;overflow:auto;padding:6px 2px}.chm{max-width:88%;padding:8px 10px;border-radius:12px;margin:6px 0;word-break:break-word;white-space:pre-wrap;font-size:14px}.chm small{display:block;opacity:.7;font-size:11px;margin-bottom:2px}.chm.u{margin-left:auto;background:var(--ac);color:#06121f}.chm.a{background:var(--bg);border:1px solid var(--l)}.chm.s{margin:6px auto;background:transparent;border:1px dashed var(--l);color:var(--m);text-align:center}
 .chin{display:flex;gap:8px;align-items:flex-end;margin-top:8px}.chin textarea{flex:1;min-height:44px;resize:none}.chin button{min-height:44px}
 .rg{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}.rg label{display:flex;gap:8px;align-items:flex-start;font-size:13px}.rg input{width:auto;margin-top:3px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:420px){.grid2{grid-template-columns:1fr}}
+</style><style id="aiBoatCloudSyncStyle">
+#cloudAuthGate{position:fixed;inset:0;z-index:999999;background:rgba(3,8,18,.96);display:flex;align-items:center;justify-content:center;padding:18px;color:#f4f7fb;font:14px system-ui,sans-serif}
+#cloudAuthGate[hidden]{display:none!important}#cloudAuthCard{width:min(440px,100%);background:#111b2b;border:1px solid #34445d;border-radius:18px;padding:22px;box-shadow:0 18px 60px #0009}
+#cloudAuthCard h2{margin:0 0 8px;font-size:22px}#cloudAuthCard p{line-height:1.55;color:#c1ccdc}#googleBtn{min-height:44px;margin:18px 0 8px}#cloudSyncStatus{font-size:12px;color:#9eb2ce;min-height:20px;overflow-wrap:anywhere}
+#cloudAccountBar{position:fixed;right:8px;top:8px;z-index:99998;display:flex;gap:6px;align-items:center;max-width:calc(100vw - 16px);background:#101a2acc;border:1px solid #52627a;border-radius:12px;padding:5px 8px;color:#e8eef8;font:11px system-ui,sans-serif}
+#cloudAccountBar button,#cloudAuthCard button{border:1px solid #64748b;border-radius:8px;background:#24344c;color:#fff;padding:7px 10px;font:inherit}
+#cloudAccountBar span{max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style></head><body>
+<div id="cloudAuthGate">
+ <div id="cloudAuthCard">
+  <h2>AI-BOAT · Google Login</h2>
+  <p>अपने अधिकृत Google अकाउंट से Login करें। Paper Trading और Dashboard Settings Cloudflare पर सुरक्षित रहेंगी और इसी अकाउंट से दूसरे फोन पर वापस मिलेंगी।</p>
+  <p><b>OTP नहीं है।</b> केवल Continue with Google इस्तेमाल होगा।</p>
+  <div id="googleBtn"></div>
+  <div id="cloudSyncStatus">Google Login configuration pending.</div>
+  <p style="font-size:11px">Live Trading हमेशा OFF और LOCKED रहेगा। API credentials और Upstox secrets Cloud Sync में शामिल नहीं होंगे।</p>
+ </div>
+</div>
+<div id="cloudAccountBar" hidden><span id="cloudAccountEmail"></span><button id="cloudClearAll" type="button">Clear All</button><button id="cloudLogout" type="button">Logout</button></div>
+
+
+
 <header id="nTop"><div class="r1"><h1>AI-BOAT</h1><span class="b off" id="nLB">LIVE: OFF (locked)</span> <span class="b w" id="lvb">FEED: NOT CONNECTED</span> <span class="b w" id="dsrc">NOT CONNECTED</span><span class="sp"></span><div class="nmode" role="group" aria-label="Trading mode"><button id="nPaper" class="a">PAPER</button><button id="nLive" aria-label="Live trading locked">🔒 LIVE</button></div><button id="bell" aria-label="Notifications">🔔<span id="bellN" class="b off" hidden>0</span></button><button id="kebab" aria-label="Menu">⋮</button></div>
 <div id="nLock" hidden></div>
 <div id="nSrch"><input id="wq" placeholder="Search stock or index, e.g. RELIANCE" autocomplete="off"><div id="wres"></div><div id="nRec"></div><div id="nSN">Stocks ✓ · Indices ✓ · F&amp;O: UNAVAILABLE (no verified mapping) · only verified instrument keys can be watched</div></div></header><div id="kmenu" hidden></div><div id="ntPanel" hidden></div>
@@ -138,9 +159,9 @@ header#nTop{position:sticky;top:0;z-index:40;background:var(--bg);display:block;
 </section>
 
 <section id="t-chat">
-<div class="card" data-v="chat"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>Chat <span class="b off" id="chBadge">NOT CONNECTED</span></h2><button id="chHome">← Back to Dashboard</button></div><div class="note" id="chStatus"></div>
+<div class="card" data-v="chat"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>Shared Chat <span class="b off" id="chBadge">NOT CONNECTED</span></h2><button id="chHome">← Back to Dashboard</button></div><div class="note" id="chStatus">Google Login के बाद यह संदेश सभी जुड़े फोन पर दिखेगा। AI replies उपलब्ध नहीं हैं।</div>
 <div id="chMsgs" role="log" aria-live="polite"></div>
-<div class="chin"><textarea id="chIn" rows="2" maxlength="2000" disabled placeholder="AI backend not connected – sending is disabled"></textarea><button id="chSend" disabled>Send</button></div>
+<div class="chin"><textarea id="chIn" rows="2" maxlength="1200" disabled placeholder="Google Login के बाद साझा संदेश भेजें (AI replies उपलब्ध नहीं)"></textarea><button id="chSend" disabled>Send</button></div>
 <div style="margin-top:8px"><button id="chClr">Clear chat history</button></div></div>
 <div class="card" data-v="chat"><h2>Pending task</h2><div class="note">AI backend integration is <b>PENDING</b> and not part of this build. Until a real backend is connected this view only shows its status. It never shows a made-up reply. No API key or secret is stored in this page.</div></div>
 </section>
@@ -182,7 +203,7 @@ header#nTop{position:sticky;top:0;z-index:40;background:var(--bg);display:block;
 <label>Target value (points / %, ignored for risk-reward)</label><input id="cTpV" type="number" step="0.1">
 <label>Risk-reward preset</label><select id="cRrS"><option value="1">1:1</option><option value="1.5">1:1.5</option><option value="2">1:2</option><option value="2.5">1:2.5</option><option value="3">1:3</option><option value="4">1:4</option><option value="">Custom</option></select>
 <label>Risk-reward ratio (1 : x). Trades below 1:2 are always skipped.</label><input id="cRr" type="number" step="0.1">
-<label>Profit protection (move stop-loss to lock profit)</label><select id="cTrail"><option value="1">On</option><option value="0">Off</option></select><label>Target extension (needs locked profit and volume)</label><select id="cTe"><option value="1">On</option><option value="0">Off</option></select><label>Max target extensions</label><input id="cTmax" type="number"><label>Max consecutive losses</label><input id="cMcl" type="number"><label>Cooldown after a loss (minutes)</label><input id="cCool" type="number"><label>Max capital exposure %</label><input id="cMexp" type="number"><div class="note">With target type "Risk-reward based", the engine applies exactly the ratio shown above. Below 1:2 is allowed but not recommended.</div>
+<label>Profit protection (move stop-loss to lock profit)</label><select id="cTrail"><option value="1">On</option><option value="0">Off</option></select><label>Target extension (server-side momentum + real volume confirmation)</label><select id="cTe"><option value="1">On</option><option value="0">Off</option></select><label>Max target extensions</label><input id="cTmax" type="number"><label>Max consecutive losses</label><input id="cMcl" type="number"><label>Cooldown after a loss (minutes)</label><input id="cCool" type="number"><label>Max capital exposure %</label><input id="cMexp" type="number"><div class="note">With target type "Risk-reward based", the engine applies exactly the ratio shown above. Below 1:2 is allowed but not recommended.</div>
 <label>Square-off intraday positions at (IST, HH:MM)</label><input id="cSq" placeholder="15:15">
 <p><button class="pri" id="saveCfg">Save risk settings</button></p><div class="note" id="cfgRes">Live trading is LOCKED. It needs a backend broker adapter and passed tests.</div></div>
 <div class="card" data-cat="api"><h2>Live data · Cloudflare Worker (Upstox V3, read-only)</h2>
@@ -496,10 +517,10 @@ const RF={cCap:'cap',cRisk:'risk',cDl:'dl',cMp:'mp',cMt:'mt',cSlT:'slT',cSlV:'sl
 for(const[i,k]of Object.entries(RF)){const v=S.cfg[k];$('#'+i).value=typeof v=='boolean'?(v?'1':'0'):v}
 $('#cRrS').onchange=e=>{if(e.target.value)$('#cRr').value=e.target.value};
 $('#cRr').oninput=()=>{const v=String(parseFloat($('#cRr').value));$('#cRrS').value=['1','1.5','2','2.5','3'].includes(v)?v:''};$('#cRr').oninput();
-$('#saveCfg').onclick=()=>{const n={};for(const[i,k]of Object.entries(RF)){let v=$('#'+i).value;if(['slT','tpT','sq'].includes(k))n[k]=v;else if(['pp','te','wa'].includes(k))n[k]=v=='1';else{v=parseFloat(v);if(!(v>0)){alert('Invalid value: '+i);return}n[k]=v}}
+$('#saveCfg').onclick=()=>{const n={};for(const[i,k]of Object.entries(RF)){let v=$('#'+i).value;if(['slT','tpT','sq'].includes(k))n[k]=v;else if(['pp','te','wa'].includes(k))n[k]=v=='1';else{v=parseFloat(v);if(k==='tmax'){if(!Number.isInteger(v)||v<0||v>5){alert('Max target extensions must be 0 to 5');return}}else if(!(v>0)){alert('Invalid value: '+i);return}n[k]=v}}
  if(!/^\d{1,2}:\d{2}$/.test(n.sq)){alert('Time must look like 15:15');return}
  if((n.risk>2||n.dl>10||n.mp>10)&&!confirm('These limits are aggressive. Continue?'))return;
- const pr=paperApply(n.cap,n.mp,n.mt);if(!pr.ok){$('#cfgRes').textContent=pr.msg;return}Object.assign(S.cfg,n);save();$('#cfgRes').textContent='Saved. '+pr.msg;paperLoad();render()};
+ const pr=paperApply(n.cap,n.mp,n.mt);if(!pr.ok){$('#cfgRes').textContent=pr.msg;return}Object.assign(S.cfg,n);if(window.__aiBoatConfigure)window.__aiBoatConfigure({capital:S.cfg.cap,maxPositions:S.cfg.mp,maxTrades:S.cfg.mt,riskPct:S.cfg.risk,maxDailyLossPct:S.cfg.dl,maxConsecutiveLosses:S.cfg.mcl,cooldownMinutes:S.cfg.cool,maxExposurePct:S.cfg.mexp,trailingEnabled:S.cfg.pp,targetExtensionEnabled:S.cfg.te,maxTargetExtensions:S.cfg.tmax,squareOff:S.cfg.sq}).catch(e=>alert('Central risk settings update failed: '+e.message));save();$('#cfgRes').textContent='Saved. '+pr.msg;paperLoad();render()};
 $('#saveSet').addEventListener('click',()=>{S.cfg.wa=$('#cWa').value=='1';save();$('#whu').textContent=(be()||'your-backend-url')+'/webhook'});
 $('#waTest').onclick=()=>notify('Test message from your paper trading bot','test');$('#whu').textContent=(be()||'your-backend-url')+'/webhook';
 $('#ak').value=sessionStorage.getItem('ak')||'';$('#ak').oninput=e=>sessionStorage.setItem('ak',e.target.value);
@@ -876,9 +897,9 @@ function uiInit(){uiLoad();applyUI();
  $('#uiReset').onclick=()=>{Object.assign(UI,{theme:'midnight',density:'comfortable',anim:'on'});set('#uiTheme',UI.theme);set('#uiDens',UI.density);set('#uiAnim',UI.anim);applyUI();uiSave()};
  $('#pReset').onclick=()=>$('#reset').onclick();
  $('#ctf').onchange=e=>{UI.ctf=e.target.value;set('#chTf',UI.ctf);uiSave();chart()};$('#csym').onchange=e=>{UI.csym=e.target.value;set('#chSym',UI.csym);uiSave();chart()};
- scanBuild();paperLoad();$('#pSave').onclick=()=>{const r=paperApply(Number($('#pCap').value),Number($('#pMp').value),Number($('#pMt').value));paperShow(r);if(r.ok){paperLoad();render()}};
+ scanBuild();paperLoad();$('#pSave').onclick=()=>{const r=paperApply(Number($('#pCap').value),Number($('#pMp').value),Number($('#pMt').value));paperShow(r);if(r.ok){if(window.__aiBoatConfigure)window.__aiBoatConfigure({capital:S.cfg.cap,maxPositions:S.cfg.mp,maxTrades:S.cfg.mt,riskPct:S.cfg.risk,maxDailyLossPct:S.cfg.dl,maxConsecutiveLosses:S.cfg.mcl,cooldownMinutes:S.cfg.cool,maxExposurePct:S.cfg.mexp,trailingEnabled:S.cfg.pp,targetExtensionEnabled:S.cfg.te,maxTargetExtensions:S.cfg.tmax,squareOff:S.cfg.sq}).catch(e=>alert('Central Paper settings update failed: '+e.message));paperLoad();render()}};
  $('#pCancel').onclick=()=>{paperLoad();paperShow({ok:true,msg:'Changes discarded.'})};
- $('#pDef').onclick=()=>{const r=paperApply(PDEF.cap,PDEF.mp,PDEF.mt);paperShow(r);if(r.ok){paperLoad();render()}else{$('#pCap').value=PDEF.cap;$('#pMp').value=PDEF.mp;$('#pMt').value=PDEF.mt}};
+ $('#pDef').onclick=()=>{const r=paperApply(PDEF.cap,PDEF.mp,PDEF.mt);paperShow(r);if(r.ok){if(window.__aiBoatConfigure)window.__aiBoatConfigure({capital:S.cfg.cap,maxPositions:S.cfg.mp,maxTrades:S.cfg.mt,riskPct:S.cfg.risk,maxDailyLossPct:S.cfg.dl,maxConsecutiveLosses:S.cfg.mcl,cooldownMinutes:S.cfg.cool,maxExposurePct:S.cfg.mexp,trailingEnabled:S.cfg.pp,targetExtensionEnabled:S.cfg.te,maxTargetExtensions:S.cfg.tmax,squareOff:S.cfg.sq}).catch(e=>alert('Central Paper settings update failed: '+e.message));paperLoad();render()}else{$('#pCap').value=PDEF.cap;$('#pMp').value=PDEF.mp;$('#pMt').value=PDEF.mt}};
  $('#wq').oninput=wsearch;$('#wres').onclick=e=>{const a=e.target.dataset&&e.target.dataset.w;if(a)wAct(a)};
  $('#bell').onclick=e=>{e.stopPropagation();$('#kmenu').hidden=true;const p=$('#ntPanel');p.hidden=!p.hidden;if(!p.hidden)ntUnread=0;ntRender()};
  $('#ntPanel').onclick=e=>{e.stopPropagation();const a=e.target.dataset&&e.target.dataset.n;if(a==='clr'){NT.length=0;ntUnread=0;ntRender()}else if(a==='bn')bnToggle()};
@@ -893,7 +914,7 @@ function uiInit(){uiLoad();applyUI();
 /* ===== PART 1 UI layer: display only. Engine (open/close/monitor/qtyFor/audit), lv* and ce* are untouched. ===== */
 const NX={sel:'',hf:'all',hs:'ALL',hq:'',tab:'act',rec:[]};
 try{NX.rec=(JSON.parse(localStorage.getItem('ab_recent'))||[]).filter(x=>typeof x==='string').slice(0,6)}catch(e){}
-const nPosHTML=p=>{const u=upl(p),px=markOf(p),r0=Math.abs(p.entry-p.sl),rr=r0>0?'1:'+(Math.abs(p.tp-p.entry)/r0).toFixed(1):'N/A';return`<div class="pc" data-cs="${esc(p.s)}" data-ck="${esc(p.key)}"><div><b>${p.s}</b> <span class="sg ${p.side}">${p.side}</span> <span class="b on">LIVE DATA</span> <span class="b w">PAPER</span></div><div class="pg"><span>Qty<b>${p.qty}</b></span><span>Entry<b>${fm(p.entry)}</b></span><span>LTP<b>${fm(px)}</b></span><span>P&amp;L<b class="${cl(u)}">${fm(u)}</b></span><span>Stop Loss<b>${fm(p.sl)}</b></span><span>Target<b>${fm(p.tp)}</b></span><span>Risk:Reward<b>${rr}</b></span><span>Status<b>${p.stale?'WAITING: '+esc(p.stale):'OPEN · LIVE'}</b></span></div><button class="r" data-x="${p.id}">Manual paper exit</button></div>`};
+const nPosHTML=p=>{const u=upl(p),px=markOf(p),r0=Math.abs(p.entry-p.sl),rr=r0>0?'1:'+(Math.abs(p.tp-p.entry)/r0).toFixed(1):'N/A';return`<div class="pc" data-cs="${esc(p.s)}" data-ck="${esc(p.key)}"><div><b>${p.s}</b> <span class="sg ${p.side}">${p.side}</span> <span class="b on">LIVE DATA</span> <span class="b w">PAPER</span></div><div class="pg"><span>Qty<b>${p.qty}</b></span><span>Entry<b>${fm(p.entry)}</b></span><span>LTP<b>${fm(px)}</b></span><span>P&amp;L<b class="${cl(u)}">${fm(u)}</b></span><span>Stop Loss<b>${fm(p.sl)}</b></span><span>Target<b>${fm(p.tp)}</b></span><span>Target extensions<b>${p.ext||0}</b></span><span>Risk:Reward<b>${rr}</b></span><span>Status<b>${p.stale?'WAITING: '+esc(p.stale):'OPEN · LIVE'}</b></span></div><button class="r" data-x="${p.id}">Manual paper exit</button></div>`};
 function nPF(){const u=S.pos.reduce((a,p)=>a+upl(p),0),used=S.pos.reduce((a,p)=>a+p.not,0),T=(a,b,c,x)=>`<div class="tile"><small>${a}</small><b class="${c||''}">${b}</b>${x?`<small>${x}</small>`:''}</div>`;
  $('#nPF').innerHTML=T('Available Capital',fm(equity()),'','paper equity')+T('Total P&L',fm(rl()+u),cl(rl()+u),'realized + unrealized')+T('Used Margin',fm(used),'','open positions value')+T('Available Margin',fm(S.avail),'','free paper cash')+T('Open Positions',S.pos.length+' / '+S.cfg.mp)+T("Today's Trades",S.dayN+' / '+S.cfg.mt)+T("Today's Realized",fm(dp()),cl(dp()))+T("Today's Unrealized",fm(u),cl(u))}
 function nRec(){$('#nRec').innerHTML=NX.rec.map(x=>`<button data-r="${esc(x)}">${esc(x)}</button>`).join('')}
@@ -976,17 +997,17 @@ function lpInit(){const hol=$('#calHol'),sp=$('#calSp'),fill=()=>{hol.value=CAL.
  $('#hsReload').onclick=()=>{if(!HS.on){$('#hsMsg').textContent='Turn on the Use-exchange-history switch first.';return}if(LV.state!=='LIVE'){$('#hsMsg').textContent='Connect the live feed first (state must be LIVE).';return}$('#hsMsg').textContent='History requested again…';HS.halt='';HS.pause=0;HS.done.clear();hsQueue(liveKeys(),true)};
  window.addEventListener('pagehide',()=>{cpSave()});document.addEventListener('visibilitychange',()=>{if(document.hidden)cpSave()});cpLoad()}
 /* ====================== DASHBOARD UPGRADE (Chat view, card click-to-chart, live-trading settings) ====================== */
-/* ---------- Chat view: UI only. There is NO AI backend in this build, so nothing is ever answered and the status is always NOT CONNECTED ---------- */
+/* ---------- Shared phone-to-phone Chat log. No AI backend or automatic AI replies are connected. ---------- */
 const CHK='paperbot_chat',CHT={state:'disconnected',err:'',msgs:[],sig:''};   // states: disconnected | loading | error  ('connected' does not exist: no backend)
 function chatLoad(){try{const j=JSON.parse(localStorage.getItem(CHK));CHT.msgs=Array.isArray(j)?j.filter(m=>m&&['user','ai','system'].includes(m.r)&&typeof m.m==='string'&&Number.isFinite(+m.t)).slice(-200).map(m=>({r:m.r,m:m.m.slice(0,4000),t:+m.t})):[]}catch(e){CHT.msgs=[]}}
 function chatSave(){try{localStorage.setItem(CHK,JSON.stringify(CHT.msgs.slice(-200)))}catch(e){}}
 function chatRender(){const bd=$('#chBadge');if(!bd)return;const st=CHT.state,
-  info={disconnected:['NOT CONNECTED','b off','No AI backend is connected to this app. No AI reply is ever shown here. Backend integration is a separate pending task.'],loading:['CONNECTING…','b w','Contacting the AI backend…'],error:['ERROR','b off','The AI backend reported an error'+(CHT.err?': '+CHT.err:'.')]}[st]||['NOT CONNECTED','b off',''],
+  info={connected:['SHARED · ONLINE','b on','यह Google account के फोन के बीच साझा Chat है। AI replies अभी उपलब्ध नहीं हैं।'],disconnected:['NOT CONNECTED','b off','Google Login और Shared Chat connection आवश्यक है। AI replies उपलब्ध नहीं हैं।'],loading:['CONNECTING…','b w','साझा Chat से जुड़ रहे हैं…'],error:['ERROR','b off','The AI backend reported an error'+(CHT.err?': '+CHT.err:'.')]}[st]||['NOT CONNECTED','b off',''],
   sig=st+'|'+CHT.err+'|'+CHT.msgs.length+'|'+(CHT.msgs.length?CHT.msgs[CHT.msgs.length-1].t:0);
- bd.textContent=info[0];bd.className=info[1];$('#chStatus').textContent=info[2];$('#chIn').disabled=true;$('#chSend').disabled=true;$('#chIn').placeholder=st==='disconnected'?'AI backend not connected – sending is disabled':'Sending is disabled';
+ bd.textContent=info[0];bd.className=info[1];$('#chStatus').textContent=info[2];const connected=st==='connected';$('#chIn').disabled=!connected;$('#chSend').disabled=!connected;$('#chIn').placeholder=connected?'सभी फोन पर साझा संदेश लिखें — AI replies उपलब्ध नहीं हैं':'Google Login / Shared Chat connection आवश्यक';
  if(CHT.sig===sig)return;CHT.sig=sig;const box=$('#chMsgs');box.textContent='';
- if(!CHT.msgs.length){const e=document.createElement('div');e.className='note';e.textContent='No messages. Chat history is kept only in this browser (up to 200 messages).';box.appendChild(e)}
- CHT.msgs.forEach(m=>{const d=document.createElement('div');d.className='chm '+(m.r==='user'?'u':m.r==='ai'?'a':'s');const w=document.createElement('small');w.textContent=(m.r==='user'?'You':m.r==='ai'?'AI':'System')+' · '+tm(m.t)+' IST';const t=document.createElement('div');t.textContent=m.m;d.appendChild(w);d.appendChild(t);box.appendChild(d)})   // textContent only: message text can never inject HTML
+ if(!CHT.msgs.length){const e=document.createElement('div');e.className='note';e.textContent='अभी कोई साझा संदेश नहीं है। यहाँ भेजा गया संदेश उसी Google account से जुड़े सभी फोन पर दिखाई देगा। AI जवाब नहीं देगा।';box.appendChild(e)}
+ CHT.msgs.forEach(m=>{const d=document.createElement('div');d.className='chm '+(m.r==='user'?'u':m.r==='ai'?'a':'s');const w=document.createElement('small');w.textContent=(m.r==='user'?'Phone':m.r==='ai'?'AI':'System')+' · '+tm(m.t)+' IST';const t=document.createElement('div');t.textContent=m.m;d.appendChild(w);d.appendChild(t);box.appendChild(d)})   // textContent only: message text can never inject HTML
  if(st==='loading'){const d=document.createElement('div');d.className='chm a';d.textContent='…';d.setAttribute('aria-busy','true');box.appendChild(d)}
  box.scrollTop=box.scrollHeight}
 function chatInit(){chatLoad();$('#chHome').onclick=()=>go('dash');$('#chClr').onclick=()=>{if(!CHT.msgs.length||confirm('Delete the chat history stored in this browser?')){CHT.msgs=[];chatSave();CHT.sig='';chatRender()}};chatRender()}
@@ -1077,5 +1098,69 @@ ctInit();
 p2Init();
 uiInit();ctSync();$('#scT').value=String(UI.topN);
 $('#sty').value=S.style;$('#tf').value=S.tf;calLoad();lpInit();ltInit();chatInit();
-log('Page loaded. PAPER only, real orders are impossible. Prices and candles come only from the real Upstox feed.');render();setInterval(loop,1000);
+S.running=false;S.paused=true;
+log('Page loaded. PAPER only. Google Login is required for the shared Central Paper Engine.');render();setInterval(loop,1000);
+/* ============ AI-BOAT CENTRAL PAPER ENGINE CLIENT ============ */
+(()=>{
+ const WORKER='https://ai-boat.vikassingh16245.workers.dev';let token='',sock=null,ready=false,retry=0;
+ const $=s=>document.querySelector(s),rid=()=>('c_'+crypto.randomUUID().replace(/-/g,''));
+ const hash=async s=>'sig_'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))).slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');
+ async function api(path,method='GET',body){const r=await fetch(WORKER+path,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok){const e=Error(j.error||('HTTP '+r.status));e.status=r.status;throw e}return j}
+ function apply(st){if(!st)return;S.avail=st.avail;S.start=st.cfg.capital;S.dayStart=st.dayStart;S.dayN=st.dayN;S.day=st.day;S.running=st.running;S.paused=st.paused;S.cfg.mp=st.cfg.maxPositions;S.cfg.mt=st.cfg.maxTrades;S.cfg.risk=st.cfg.riskPct;S.cfg.dl=st.cfg.maxDailyLossPct;S.cfg.cap=st.cfg.capital;S.cfg.mcl=st.cfg.maxConsecutiveLosses;S.cfg.cool=st.cfg.cooldownMinutes;S.cfg.mexp=st.cfg.maxExposurePct;S.cfg.pp=st.cfg.trailingEnabled;S.cfg.te=!!st.cfg.targetExtensionEnabled;S.cfg.tmax=Number(st.cfg.maxTargetExtensions)||0;S.cfg.sq=st.squareOff||'15:15';
+  S.pos=(st.positions||[]).map(p=>({id:p.id,key:p.key,s:p.symbol,src:'LIVE_PAPER',side:p.side,dir:p.dir,qty:p.qty,entry:p.entry,sl:p.sl,tp:p.target,not:p.notional,t:p.openedAt,tt:p.lastAt||null,sty:'central',tr:p.trail?1:0,trailed:!!p.trail,tf:S.tf,sigT:0,why:p.reason||'',last:p.last,lastT:p.lastAt||0,ext:p.ext||0,lastExtensionReason:p.lastExtensionReason||'',manual:false}));
+  S.hist=(st.history||[]).map(p=>({s:p.symbol,key:p.key,src:'LIVE_PAPER',side:p.side,qty:p.qty,entry:p.entry,exit:p.exit,gross:p.gross,cost:p.cost||0,net:p.net,sl:p.sl,tp:p.target,why:p.reason,sig:p.reason,t0:p.openedAt,t1:p.closedAt,tt0:p.lastAt||null,tt1:null,day:p.day||st.day,sty:'central',tf:S.tf}));S.realized=S.hist.reduce((a,x)=>a+(x.net||0),0);[['cRisk',S.cfg.risk],['cDl',S.cfg.dl],['cMcl',S.cfg.mcl],['cCool',S.cfg.cool],['cMexp',S.cfg.mexp],['cTrail',S.cfg.pp?'1':'0'],['cTe',S.cfg.te?'1':'0'],['cTmax',S.cfg.tmax],['cSq',S.cfg.sq]].forEach(([id,v])=>{const e=$('#'+id);if(e)e.value=v});if(typeof paperLoad==='function')paperLoad();if(typeof lvSync==='function')lvSync();render();if(typeof hist==='function')hist();if(typeof vtRender==='function')vtRender();
+ }
+ async function command(op,extra={}){if(!token)throw Error('Google Login required');return api('/api/paper/command','POST',{commandId:rid(),op,...extra})}
+ async function connect(){if(!token)return;try{const r=await api('/api/paper/state');apply(r.state);const chat=await api('/api/paper/chat');CHT.msgs=(chat.messages||[]).map(x=>({r:x.role==='user'?'user':'system',m:x.text,t:x.at}));CHT.state='loading';CHT.sig='';chatRender();const t=await api('/api/paper/ws-ticket','POST',{});const url=WORKER.replace(/^http/,'ws')+'/api/paper/ws?ticket='+encodeURIComponent(t.ticket);sock=new WebSocket(url);sock.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==='paper_state')apply(m.state);else if(m.type==='paper_chat'){CHT.msgs=(m.messages||[]).map(x=>({r:x.role==='user'?'user':'system',m:x.text,t:x.at}));CHT.state='connected';CHT.sig='';chatRender()}else if(m.type==='paper_tick'){for(const u of m.updates||[]){const p=S.pos.find(x=>x.id===u.id);if(p){p.last=u.last;p.lastT=u.lastAt;p.sl=u.sl;p.tp=u.target;p.trailed=!!u.trail;p.ext=u.ext||0;p.lastExtensionReason=u.lastExtensionReason||''}}render();if(typeof vtRender==='function')vtRender()}}catch(_){}};sock.onopen=()=>{ready=true;CHT.state='connected';CHT.sig='';chatRender();retry=0;const el=$('#cloudSyncStatus');if(el)el.textContent='Google Login · Central Paper Engine CONNECTED · सभी फोन साझा खाते से जुड़े हैं।'};sock.onclose=()=>{ready=false;CHT.state='disconnected';CHT.sig='';chatRender();if(token){const el=$('#cloudSyncStatus');if(el)el.textContent='Central Paper reconnecting…';setTimeout(connect,Math.min(15000,1000*Math.pow(2,Math.min(++retry,4))))}};sock.onerror=()=>{ready=false;CHT.state='disconnected';CHT.sig='';chatRender()};}catch(e){ready=false;CHT.state='disconnected';CHT.sig='';chatRender();const el=$('#cloudSyncStatus');if(el)el.textContent='Central Paper connection error: '+e.message;if(token&&e.status===401){token='';setTimeout(()=>location.reload(),800)}else if(token){setTimeout(connect,Math.min(15000,1000*Math.pow(2,Math.min(++retry,4))))}}}
+ window.__aiBoatCentralLogin=async t=>{token=t;S.running=false;S.paused=true;await connect()};
+ window.__aiBoatCentralLogout=()=>{token='';ready=false;CHT.state='disconnected';CHT.sig='';chatRender();if(sock){sock.onclose=null;sock.close();sock=null}S.running=false;S.paused=true};
+ window.__aiBoatConfigure=async config=>{const r=await command('configure',{config});apply(r.state);return r};
+ window.__aiBoatChatSend=async message=>{if(!token||!ready)throw Error('Shared Chat is not connected');const r=await api('/api/paper/chat','POST',{clientMessageId:rid(),message});CHT.msgs=(r.messages||[]).map(x=>({r:x.role==='user'?'user':'system',m:x.text,t:x.at}));CHT.sig='';chatRender();return r};
+ window.__aiBoatChatClear=async()=>{if(!token||!ready)throw Error('Shared Chat is not connected');const r=await api('/api/paper/chat','DELETE');CHT.msgs=[];CHT.sig='';chatRender();return r};
+ const sendChat=async()=>{const input=$('#chIn'),message=input.value.trim();if(!message)return;input.disabled=true;$('#chSend').disabled=true;try{await window.__aiBoatChatSend(message);input.value=''}catch(e){alert('Shared Chat: '+e.message)}finally{input.disabled=!ready;$('#chSend').disabled=!ready;input.focus()}};
+ $('#chSend').onclick=sendChat;$('#chIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});$('#chClr').onclick=async()=>{if(!confirm('इस Google account के सभी फोन से साझा Chat history साफ करनी है?'))return;try{await window.__aiBoatChatClear()}catch(e){alert('Chat clear नहीं हुआ: '+e.message)}};
+ const oldCmd=cmd;cmd=function(t){const c=String(t||'').trim().toUpperCase();if(['START','RESUME','PAUSE','STOP'].includes(c)){const op=c==='RESUME'?'start':c.toLowerCase();command(op).then(r=>apply(r.state)).catch(e=>alert('Central Paper: '+e.message));return c==='STOP'?'नए trades बंद। Existing positions server पर manage होते रहेंगे.':'Central Paper command भेज दिया गया।';}return oldCmd(t)};
+ open=async function(a,o){if(!token)return alert('पहले Google Login आवश्यक है।');const q=qtyFor(a),c=o&&o.c&&o.c[o.c.length-1];if(q<1||!o||!o.key||!c)return;const side=a.dir>0?'BUY':'SELL',commandId=await hash(o.key+'|'+o.tf+'|'+c.t+'|'+side);api('/api/paper/command','POST',{commandId,op:'open',position:{key:o.key,symbol:a.s,side,qty:q,entry:a.entry,sl:a.sl,target:a.tp,notional:q*a.entry,reason:reasonOf(a)}}).then(r=>{apply(r.state);if(a.manual){const el=$('#scMsg');if(el)el.textContent='Central Paper accepted: '+side+' '+a.s+' opened for all devices.'}}).catch(e=>{const el=$('#scMsg');if(el)el.textContent='Central Paper rejected: '+e.message});};
+ close=function(p,px,why){if(!token)return alert('Google Login required; position remains open.');command('close',{positionId:String(p.id),reason:why||'Manual close'}).then(r=>apply(r.state)).catch(e=>alert('Close failed: '+e.message));};
+ monitor=function(){};
+ manualExit=function(p){close(p,null,'Manual exit')};
+ const oldReset=$('#reset');if(oldReset)oldReset.onclick=()=>alert('Shared Paper account को local Reset से delete नहीं किया जा सकता। सभी फोन का data सुरक्षित रखने के लिए Clear All का उपयोग केवल तभी करें जब सच में सब मिटाना हो।');
+})();
+/* ============ END CENTRAL PAPER ENGINE CLIENT ============ */
+
+/* ================= AI-BOAT GOOGLE LOGIN + CLOUD SYNC =================
+   ID token stays in memory only. API credentials and CLIENT_KEY are never uploaded.
+   Configure GOOGLE_CLIENT_ID in this file after creating the OAuth Web Client.
+*/
+(()=>{
+ 'use strict';
+ const CLOUD_WORKER='https://ai-boat.vikassingh16245.workers.dev';
+ const GOOGLE_CLIENT_ID='669898235183-6n5k7jn61chbk8f7voem3absakvitehi.apps.googleusercontent.com';
+ const KEYS=['paperbot_lv','paperbot_cs','paperbot_hs','paperbot_ui','ab_recent','ab_custom_theme','paperbot_cal','paperbot_livecfg'];
+ let idToken='',cloudVersion=0,syncTimer=0,syncBusy=false,syncQueued=false,conflict=false,suppressSync=false;
+ const $id=id=>document.getElementById(id),status=t=>{const e=$id('cloudSyncStatus');if(e)e.textContent=t};
+ function localSnapshot(){const o={};for(const k of KEYS){const v=localStorage.getItem(k);if(v!==null){try{o[k]=JSON.parse(v)}catch(_){o[k]=v}}}return o}
+ function applySnapshot(o){let changed=false;for(const k of KEYS){const has=Object.prototype.hasOwnProperty.call(o||{},k),old=localStorage.getItem(k),next=has?JSON.stringify(o[k]):null;if(old!==next){changed=true;if(has)localStorage.setItem(k,next);else localStorage.removeItem(k)}}return changed}
+ async function api(path,method='GET',body){const r=await fetch(CLOUD_WORKER+path,{method,headers:{Authorization:'Bearer '+idToken,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));e.status=r.status;e.conflict=!!j.conflict;throw e}return j}
+ async function startCloud(token){idToken=token;status('Google account verify हो रहा है…');
+  await api('/api/auth/google','POST',{});
+  const remote=await api('/api/cloud/snapshot');
+  if(remote.exists){cloudVersion=remote.version||0;const changed=applySnapshot(remote.snapshot||{});if(changed){status('Cloud data इस फोन में restore हो गया। Dashboard reload हो रहा है…');setTimeout(()=>location.reload(),500);return}
+   status('Cloud Sync connected · latest saved data loaded.');
+  }else{cloudVersion=0;await api('/api/cloud/snapshot','PUT',{version:0,snapshot:localSnapshot()});cloudVersion=1;status('पहली Cloud backup बन गई।');}
+  $id('cloudAuthGate').hidden=true;$id('cloudAccountBar').hidden=false;$id('cloudAccountEmail').textContent='Google account connected';
+  installStorageWatch();
+  if(window.__aiBoatCentralLogin) await window.__aiBoatCentralLogin(token);
+ }
+ async function saveCloud(){if(!idToken||conflict||syncBusy)return;if(syncQueued){syncQueued=false}syncBusy=true;try{const r=await api('/api/cloud/snapshot','PUT',{version:cloudVersion,snapshot:localSnapshot()});cloudVersion=r.version;status('Cloud Sync saved · '+new Date(r.updated_at).toLocaleTimeString('en-IN'));}catch(e){if(e.conflict){conflict=true;status('Sync paused: दूसरे फोन पर नया बदलाव हुआ है। डेटा overwrite नहीं किया गया। Refresh करके फिर Google Login करें।')}else status('Cloud Sync error: '+e.message)}finally{syncBusy=false;if(syncQueued&&!conflict){syncQueued=false;scheduleSave()}}}
+ function scheduleSave(){if(!idToken||conflict)return;syncQueued=true;clearTimeout(syncTimer);syncTimer=setTimeout(saveCloud,1200)}
+ let watched=false;function installStorageWatch(){if(watched)return;watched=true;const set=Storage.prototype.setItem,remove=Storage.prototype.removeItem;Storage.prototype.setItem=function(k,v){const r=set.call(this,k,v);if(this===localStorage&&KEYS.includes(String(k))&&!suppressSync)scheduleSave();return r};Storage.prototype.removeItem=function(k){const r=remove.call(this,k);if(this===localStorage&&KEYS.includes(String(k))&&!suppressSync)scheduleSave();return r};}
+ function googleReady(){if(!window.google||!google.accounts||!google.accounts.id)return false;google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:async response=>{try{if(!response||!response.credential)throw new Error('Google ID token नहीं मिला');await startCloud(response.credential)}catch(e){idToken='';status('Login असफल: '+e.message)}}});google.accounts.id.renderButton($id('googleBtn'),{type:'standard',theme:'filled_black',size:'large',shape:'pill',text:'continue_with',width:280});return true}
+ function loadGIS(){if(GOOGLE_CLIENT_ID.startsWith('REPLACE_')){status('पहले Google OAuth Client ID configure करना बाकी है।');return}if(googleReady())return;const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.defer=true;sc.onload=()=>{if(!googleReady())status('Google Sign-In load नहीं हुआ।')};sc.onerror=()=>status('Google Sign-In script load नहीं हुआ।');document.head.appendChild(sc)}
+ $id('cloudLogout').addEventListener('click',()=>{idToken='';conflict=false;clearTimeout(syncTimer);if(window.__aiBoatCentralLogout)window.__aiBoatCentralLogout();$id('cloudAccountBar').hidden=true;$id('cloudAuthGate').hidden=false;status('Logout हो गया। Cloud data सुरक्षित है; दोबारा Login करें।')});
+ $id('cloudClearAll').addEventListener('click',async()=>{if(!idToken||!confirm('सावधान: Cloud और इस फोन का Paper Trading + Dashboard synced data हमेशा के लिए मिट जाएगा। क्या Clear All करना है?'))return;try{await api('/api/paper/command','POST',{commandId:'clear_'+crypto.randomUUID().replace(/-/g,''),op:'clear_all'});await api('/api/cloud/clear','DELETE');suppressSync=true;for(const k of KEYS)localStorage.removeItem(k);localStorage.removeItem('paperbot_v1');status('Cloud और Central Paper data cleared. Dashboard reload हो रहा है…');setTimeout(()=>location.reload(),500)}catch(e){status('Clear All नहीं हुआ: '+e.message)}});
+ loadGIS();
+})();
+/* ================= END GOOGLE LOGIN + CLOUD SYNC ================= */
+
 </script></body></html>
