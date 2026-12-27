@@ -1157,8 +1157,72 @@ log('Page loaded. PAPER only. Google Login is required for the shared Central Pa
  async function saveCloud(){if(!idToken||conflict||syncBusy)return;if(syncQueued){syncQueued=false}syncBusy=true;try{const r=await api('/api/cloud/snapshot','PUT',{version:cloudVersion,snapshot:localSnapshot()});cloudVersion=r.version;status('Cloud Sync saved · '+new Date(r.updated_at).toLocaleTimeString('en-IN'));}catch(e){if(e.conflict){conflict=true;status('Sync paused: दूसरे फोन पर नया बदलाव हुआ है। डेटा overwrite नहीं किया गया। Refresh करके फिर Google Login करें।')}else status('Cloud Sync error: '+e.message)}finally{syncBusy=false;if(syncQueued&&!conflict){syncQueued=false;scheduleSave()}}}
  function scheduleSave(){if(!idToken||conflict)return;syncQueued=true;clearTimeout(syncTimer);syncTimer=setTimeout(saveCloud,1200)}
  let watched=false;function installStorageWatch(){if(watched)return;watched=true;const set=Storage.prototype.setItem,remove=Storage.prototype.removeItem;Storage.prototype.setItem=function(k,v){const r=set.call(this,k,v);if(this===localStorage&&KEYS.includes(String(k))&&!suppressSync)scheduleSave();return r};Storage.prototype.removeItem=function(k){const r=remove.call(this,k);if(this===localStorage&&KEYS.includes(String(k))&&!suppressSync)scheduleSave();return r};}
- function googleReady(){if(!window.google||!google.accounts||!google.accounts.id)return false;try{google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:async response=>{try{if(!response||!response.credential)throw new Error('Google ID token नहीं मिला');await startCloud(response.credential)}catch(e){idToken='';status('Login असफल: '+(e&&e.message||e))}}});google.accounts.id.renderButton($id('googleBtn'),{type:'standard',theme:'filled_black',size:'large',shape:'pill',text:'continue_with',width:280});status('Google Sign-In तैयार है। अब Google के साथ जारी रखें दबाएँ।');return true}catch(e){status('Google Sign-In शुरू नहीं हुआ: '+(e&&e.message||e));return false}}
- function loadGIS(){if(GOOGLE_CLIENT_ID.startsWith('REPLACE_')){status('Google OAuth Client ID configure नहीं है।');return}status('Google Sign-In लोड हो रहा है…');if(googleReady())return;const existing=document.querySelector('script[data-ai-boat-gis]');if(existing){existing.addEventListener('load',()=>{if(!googleReady())status('Google Sign-In SDK मिला, लेकिन बटन initialize नहीं हुआ।')},{once:true});return}const sc=document.createElement('script');sc.dataset.aiBoatGis='1';sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.defer=true;sc.onload=()=>{if(!googleReady())status('Google Sign-In SDK मिला, लेकिन बटन initialize नहीं हुआ।')};sc.onerror=()=>status('Google Sign-In SDK लोड नहीं हुआ। Chrome में third-party cookies/site settings जाँचें।');document.head.appendChild(sc);setTimeout(()=>{if(!document.querySelector('#googleBtn iframe'))status('Google का Login बटन अभी नहीं बना। पेज refresh करके फिर जाँचें।')},10000)}
+ function googleReady(){
+  if(!window.google||!google.accounts||!google.accounts.id)return false;
+  try{
+   google.accounts.id.initialize({
+    client_id:GOOGLE_CLIENT_ID,
+    ux_mode:'popup',
+    use_fedcm_for_button:true,
+    callback:async response=>{
+     try{
+      if(!response||!response.credential)throw new Error('Google ID token नहीं मिला।');
+      status('Google से ID token मिला। Worker पर account verify हो रहा है…');
+      await startCloud(response.credential);
+     }catch(e){
+      idToken='';
+      status('Google callback / Worker error: '+(e&&e.message||String(e)));
+      console.error('[AI-BOAT Google callback]',e);
+     }
+    }
+   });
+   google.accounts.id.renderButton($id('googleBtn'),{
+    type:'standard',theme:'filled_black',size:'large',shape:'pill',
+    text:'continue_with',width:280,
+    click_listener:()=>status('Google Login button click मिला। अब Google account chooser का इंतज़ार…')
+   });
+   status('Google Sign-In तैयार है। बटन दबाकर अकाउंट चुनें।');
+   return true;
+  }catch(e){
+   status('Google Sign-In initialization error: '+(e&&e.message||String(e)));
+   console.error('[AI-BOAT Google init]',e);
+   return false;
+  }
+ }
+ function loadGIS(){
+  if(!GOOGLE_CLIENT_ID||GOOGLE_CLIENT_ID.startsWith('REPLACE_')){
+   status('Google OAuth Client ID खाली या placeholder है।');return;
+  }
+  status('Google Sign-In SDK लोड हो रहा है…');
+  if(googleReady())return;
+  const existing=document.querySelector('script[data-ai-boat-gis]');
+  if(existing){
+   existing.addEventListener('load',()=>{if(!googleReady())status('Google SDK लोड हुआ, पर initialize नहीं हुआ।')},{once:true});
+   existing.addEventListener('error',()=>status('Google SDK script load error.'),{once:true});
+   return;
+  }
+  const sc=document.createElement('script');
+  sc.dataset.aiBoatGis='1';sc.src='https://accounts.google.com/gsi/client';
+  sc.async=true;sc.defer=true;
+  sc.onload=()=>{if(!googleReady())status('Google SDK लोड हुआ, पर initialize नहीं हुआ।')};
+  sc.onerror=()=>status('Google SDK network error: accounts.google.com/gsi/client लोड नहीं हुआ।');
+  document.head.appendChild(sc);
+  setTimeout(()=>{
+   const frame=$id('googleBtn')&&$id('googleBtn').querySelector('iframe');
+   if(!frame)status('10 सेकंड बाद भी Google button iframe नहीं बना। SDK, origin या browser policy जाँचें।');
+  },10000);
+ }
+ window.addEventListener('error',e=>{
+  const m=e&&e.message?e.message:'Unknown JavaScript error';
+  console.error('[AI-BOAT window error]',e);
+  if(m.toLowerCase().includes('google')||m.toLowerCase().includes('cloud'))
+   status('Frontend JavaScript error: '+m);
+ });
+ window.addEventListener('unhandledrejection',e=>{
+  const m=e&&e.reason&&(e.reason.message||String(e.reason))||'Unknown async error';
+  console.error('[AI-BOAT unhandled rejection]',e.reason);
+  status('Async Login error: '+m);
+ });
  $id('cloudLogout').addEventListener('click',()=>{idToken='';conflict=false;clearTimeout(syncTimer);if(window.__aiBoatCentralLogout)window.__aiBoatCentralLogout();$id('cloudAccountBar').hidden=true;$id('cloudAuthGate').hidden=false;status('Logout हो गया। Cloud data सुरक्षित है; दोबारा Login करें।')});
  $id('cloudClearAll').addEventListener('click',async()=>{if(!idToken||!confirm('सावधान: Cloud और इस फोन का Paper Trading + Dashboard synced data हमेशा के लिए मिट जाएगा। क्या Clear All करना है?'))return;try{await api('/api/paper/command','POST',{commandId:'clear_'+crypto.randomUUID().replace(/-/g,''),op:'clear_all'});await api('/api/cloud/clear','DELETE');suppressSync=true;for(const k of KEYS)localStorage.removeItem(k);localStorage.removeItem('paperbot_v1');status('Cloud और Central Paper data cleared. Dashboard reload हो रहा है…');setTimeout(()=>location.reload(),500)}catch(e){status('Clear All नहीं हुआ: '+e.message)}});
  loadGIS();
