@@ -1144,7 +1144,7 @@ log('Page loaded. PAPER only. Google Login is required for the shared Central Pa
  function localSnapshot(){const o={};for(const k of KEYS){const v=localStorage.getItem(k);if(v!==null){try{o[k]=JSON.parse(v)}catch(_){o[k]=v}}}return o}
  function applySnapshot(o){let changed=false;for(const k of KEYS){const has=Object.prototype.hasOwnProperty.call(o||{},k),old=localStorage.getItem(k),next=has?JSON.stringify(o[k]):null;if(old!==next){changed=true;if(has)localStorage.setItem(k,next);else localStorage.removeItem(k)}}return changed}
  async function api(path,method='GET',body){const r=await fetch(CLOUD_WORKER+path,{method,headers:{Authorization:'Bearer '+idToken,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));e.status=r.status;e.conflict=!!j.conflict;throw e}return j}
- async function startCloud(token){idToken=token;status('Google account verify हो रहा है…');
+ async function startCloud(token){idToken=token;sessionStorage.setItem('aiBoatGoogleIdToken',token);status('Google account verify हो रहा है…');
   await api('/api/auth/google','POST',{});
   const remote=await api('/api/cloud/snapshot');
   if(remote.exists){cloudVersion=remote.version||0;const changed=applySnapshot(remote.snapshot||{});if(changed){status('Cloud data इस फोन में restore हो गया। Dashboard reload हो रहा है…');setTimeout(()=>location.reload(),500);return}
@@ -1170,7 +1170,7 @@ log('Page loaded. PAPER only. Google Login is required for the shared Central Pa
       status('Google से ID token मिला। Worker पर account verify हो रहा है…');
       await startCloud(response.credential);
      }catch(e){
-      idToken='';
+      idToken='';sessionStorage.removeItem('aiBoatGoogleIdToken');
       status('Google callback / Worker error: '+(e&&e.message||String(e)));
       console.error('[AI-BOAT Google callback]',e);
      }
@@ -1223,9 +1223,11 @@ log('Page loaded. PAPER only. Google Login is required for the shared Central Pa
   console.error('[AI-BOAT unhandled rejection]',e.reason);
   status('Async Login error: '+m);
  });
- $id('cloudLogout').addEventListener('click',()=>{idToken='';conflict=false;clearTimeout(syncTimer);if(window.__aiBoatCentralLogout)window.__aiBoatCentralLogout();$id('cloudAccountBar').hidden=true;$id('cloudAuthGate').hidden=false;status('Logout हो गया। Cloud data सुरक्षित है; दोबारा Login करें।')});
+ $id('cloudLogout').addEventListener('click',()=>{idToken='';sessionStorage.removeItem('aiBoatGoogleIdToken');conflict=false;clearTimeout(syncTimer);if(window.__aiBoatCentralLogout)window.__aiBoatCentralLogout();$id('cloudAccountBar').hidden=true;$id('cloudAuthGate').hidden=false;status('Logout हो गया। Cloud data सुरक्षित है; दोबारा Login करें।')});
  $id('cloudClearAll').addEventListener('click',async()=>{if(!idToken||!confirm('सावधान: Cloud और इस फोन का Paper Trading + Dashboard synced data हमेशा के लिए मिट जाएगा। क्या Clear All करना है?'))return;try{await api('/api/paper/command','POST',{commandId:'clear_'+crypto.randomUUID().replace(/-/g,''),op:'clear_all'});await api('/api/cloud/clear','DELETE');suppressSync=true;for(const k of KEYS)localStorage.removeItem(k);localStorage.removeItem('paperbot_v1');status('Cloud और Central Paper data cleared. Dashboard reload हो रहा है…');setTimeout(()=>location.reload(),500)}catch(e){status('Clear All नहीं हुआ: '+e.message)}});
- loadGIS();
+ const savedSessionToken=sessionStorage.getItem('aiBoatGoogleIdToken')||'';
+ if(savedSessionToken){startCloud(savedSessionToken).catch(e=>{sessionStorage.removeItem('aiBoatGoogleIdToken');idToken='';status('Saved Google session expired or invalid: '+(e&&e.message||String(e))+' · दोबारा Google Login करें।');loadGIS();});}
+ else loadGIS();
 })();
 /* ================= END GOOGLE LOGIN + CLOUD SYNC ================= */
 
