@@ -105,9 +105,9 @@ header#nTop{position:sticky;top:0;z-index:40;background:var(--bg);display:block;
 #cloudAuthGate{position:fixed;inset:0;z-index:999999;background:rgba(3,8,18,.96);display:flex;align-items:center;justify-content:center;padding:18px;color:#f4f7fb;font:14px system-ui,sans-serif}
 #cloudAuthGate[hidden]{display:none!important}#cloudAuthCard{width:min(440px,100%);background:#111b2b;border:1px solid #34445d;border-radius:18px;padding:22px;box-shadow:0 18px 60px #0009}
 #cloudAuthCard h2{margin:0 0 8px;font-size:22px}#cloudAuthCard p{line-height:1.55;color:#c1ccdc}#googleBtn{min-height:44px;margin:18px 0 8px}#cloudSyncStatus{font-size:12px;color:#9eb2ce;min-height:20px;overflow-wrap:anywhere}
-#cloudAccountBar{position:fixed;right:8px;top:8px;z-index:99998;display:flex;gap:6px;align-items:center;max-width:calc(100vw - 16px);background:#101a2acc;border:1px solid #52627a;border-radius:12px;padding:5px 8px;color:#e8eef8;font:11px system-ui,sans-serif}
-#cloudAccountBar button,#cloudAuthCard button{border:1px solid #64748b;border-radius:8px;background:#24344c;color:#fff;padding:7px 10px;font:inherit}
-#cloudAccountBar span{max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cloudAccountBar{display:block;margin:4px 0 0 auto;max-width:100%;color:var(--m);font-size:11px;text-align:right}
+#cloudAccountBar[hidden]{display:none}
+#navBack{width:auto;min-width:38px;padding:7px 10px;font-size:20px;line-height:1}
 </style></head><body>
 <div id="cloudAuthGate">
  <div id="cloudAuthCard">
@@ -119,11 +119,8 @@ header#nTop{position:sticky;top:0;z-index:40;background:var(--bg);display:block;
   <p style="font-size:11px">Live Trading हमेशा OFF और LOCKED रहेगा। API credentials और Upstox secrets Cloud Sync में शामिल नहीं होंगे।</p>
  </div>
 </div>
-<div id="cloudAccountBar" hidden><span id="cloudAccountEmail"></span><button id="cloudClearAll" type="button">Clear All</button><button id="cloudLogout" type="button">Logout</button></div>
-
-
-
-<header id="nTop"><div class="r1"><h1>AI-BOAT</h1><span class="b off" id="nLB">LIVE: OFF (locked)</span> <span class="b w" id="lvb">FEED: NOT CONNECTED</span> <span class="b w" id="dsrc">NOT CONNECTED</span><span class="sp"></span><div class="nmode" role="group" aria-label="Trading mode"><button id="nPaper" class="a">PAPER</button><button id="nLive" aria-label="Live trading locked">🔒 LIVE</button></div><button id="bell" aria-label="Notifications">🔔<span id="bellN" class="b off" hidden>0</span></button><button id="kebab" aria-label="Menu">⋮</button></div>
+<header id="nTop"><div class="r1"><button id="navBack" type="button" aria-label="Back" title="एक पेज पीछे">←</button><h1>AI-BOAT</h1><span class="b off" id="nLB">LIVE: OFF (locked)</span> <span class="b w" id="lvb">FEED: NOT CONNECTED</span> <span class="b w" id="dsrc">NOT CONNECTED</span><span class="sp"></span><div class="nmode" role="group" aria-label="Trading mode"><button id="nPaper" class="a">PAPER</button><button id="nLive" aria-label="Live trading locked">🔒 LIVE</button></div><button id="bell" aria-label="Notifications">🔔<span id="bellN" class="b off" hidden>0</span></button><button id="kebab" aria-label="Menu">⋮</button></div>
+<div id="cloudAccountBar" hidden><span id="cloudAccountEmail">Google account connected</span></div>
 <div id="nLock" hidden></div>
 <div id="nSrch"><input id="wq" placeholder="Search stock or index, e.g. RELIANCE" autocomplete="off"><div id="wres"></div><div id="nRec"></div><div id="nSN">Stocks ✓ · Indices ✓ · F&amp;O: UNAVAILABLE (no verified mapping) · only verified instrument keys can be watched</div></div></header><div id="kmenu" hidden></div><div id="ntPanel" hidden></div>
 <div class="bar" data-v="dash">
@@ -159,7 +156,7 @@ header#nTop{position:sticky;top:0;z-index:40;background:var(--bg);display:block;
 </section>
 
 <section id="t-chat">
-<div class="card" data-v="chat"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>Shared Chat <span class="b off" id="chBadge">NOT CONNECTED</span></h2><button id="chHome">← Back to Dashboard</button></div><div class="note" id="chStatus">Google Login के बाद यह संदेश सभी जुड़े फोन पर दिखेगा। AI replies उपलब्ध नहीं हैं।</div>
+<div class="card" data-v="chat"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>Shared Chat <span class="b off" id="chBadge">NOT CONNECTED</span></h2><button id="chHome">← Back to Home</button></div><div class="note" id="chStatus">Google Login के बाद यह संदेश सभी जुड़े फोन पर दिखेगा। AI replies उपलब्ध नहीं हैं।</div>
 <div id="chMsgs" role="log" aria-live="polite"></div>
 <div class="chin"><textarea id="chIn" rows="2" maxlength="1200" disabled placeholder="Google Login के बाद साझा संदेश भेजें (AI replies उपलब्ध नहीं)"></textarea><button id="chSend" disabled>Send</button></div>
 <div style="margin-top:8px"><button id="chClr">Clear chat history</button></div></div>
@@ -193,6 +190,7 @@ header#nTop{position:sticky;top:0;z-index:40;background:var(--bg);display:block;
 <div class="card" data-cat="app" id="ctCard"><h2>Theme Customizer <span class="b">live preview</span></h2><div class="note">Colours apply instantly to the whole app. Only colours are saved on this phone, never keys or tokens.</div><div class="seg" id="ctPre" style="flex-wrap:wrap;margin:8px 0"></div><div id="ctRows"></div><div class="note">Tap a colour row, then tap a swatch, use the picker, or type a hex code.</div><div class="sw" id="ctSw"></div><div class="note" id="ctMsg"></div><div class="hf"><button class="pri" id="ctSave">Save Theme</button><button id="ctReset">Reset Theme</button><button class="r" id="ctDef">Restore Default</button></div></div>
 <div class="card" data-cat="app"><h2>App preferences</h2><label>Theme</label><select id="uiTheme"></select><label>Layout</label><select id="uiDens"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select>
 <label>Animations</label><select id="uiAnim"><option value="on">On</option><option value="off">Off</option></select><label>Opening view</label><select id="uiView"></select><p><button id="uiReset">Reset appearance</button></p><div class="note">Currency is INR. Preferences are display-only and saved on this device; no keys or secrets are ever stored.</div></div>
+<div class="card" data-cat="app" id="accountActions"><h2>Google account &amp; data</h2><div class="note">Clear All सभी phones का shared Paper Trading और synced dashboard data मिटाता है। Logout केवल इस browser से account session बंद करता है।</div><p><button class="r" id="cloudClearAll" type="button">Clear All shared data</button> <button id="cloudLogout" type="button">Logout</button></p><div class="note" id="accountActionStatus"></div></div>
 <div class="card" data-cat="risk"><h2>Risk management</h2>
 <label>Initial virtual capital ₹ (changing it adjusts the balance by the difference; history is kept)</label><input id="cCap" type="number">
 <label>Risk per trade %</label><input id="cRisk" type="number" step="0.1"><label>Max daily loss %</label><input id="cDl" type="number" step="0.1">
@@ -206,10 +204,10 @@ header#nTop{position:sticky;top:0;z-index:40;background:var(--bg);display:block;
 <label>Profit protection (move stop-loss to lock profit)</label><select id="cTrail"><option value="1">On</option><option value="0">Off</option></select><label>Target extension (server-side momentum + real volume confirmation)</label><select id="cTe"><option value="1">On</option><option value="0">Off</option></select><label>Max target extensions</label><input id="cTmax" type="number"><label>Max consecutive losses</label><input id="cMcl" type="number"><label>Cooldown after a loss (minutes)</label><input id="cCool" type="number"><label>Max capital exposure %</label><input id="cMexp" type="number"><div class="note">With target type "Risk-reward based", the engine applies exactly the ratio shown above. Below 1:2 is allowed but not recommended.</div>
 <label>Square-off intraday positions at (IST, HH:MM)</label><input id="cSq" placeholder="15:15">
 <p><button class="pri" id="saveCfg">Save risk settings</button></p><div class="note" id="cfgRes">Live trading is LOCKED. It needs a backend broker adapter and passed tests.</div></div>
+<div class="card" data-cat="api" id="clientKeyVault"><h2>Worker access key · सुरक्षित सेव</h2><div class="note">यह key Google account के साथ Cloudflare D1 में encrypted रूप में सेव होगी। GitHub, सामान्य Cloud Sync snapshot या browser localStorage में नहीं रखी जाएगी। Login के बाद इस account पर key वापस लोड होगी। Connect करते समय WebSocket URL में key जाती है; इसलिए इसे केवल अपने भरोसेमंद device पर इस्तेमाल करें।</div><label>CLIENT_KEY</label><div style="display:flex;gap:6px"><input id="lvKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="अपनी Worker CLIENT_KEY डालें"><button id="lvShow" type="button" style="width:auto">Show</button></div><p><button class="pri" id="lvKeySave" type="button">Google account में सुरक्षित सेव करें</button> <button id="lvKeyDelete" type="button">Saved key हटाएँ</button></p><div class="note" id="lvKeyStatus" aria-live="polite">Google Login के बाद saved key जाँची जाएगी।</div></div>
 <div class="card" data-cat="api"><h2>Live data · Cloudflare Worker (Upstox V3, read-only)</h2>
-<div class="note">Market data only; this page cannot place orders. Browsers cannot add headers to a WebSocket, so the CLIENT_KEY is sent as ?key= in the connection URL and can be seen in browser developer tools while connected. It is kept in memory only (never saved anywhere) and is erased on Disconnect or when the page closes. Personal-use arrangement.</div>
+<div class="note">Market data only; this page cannot place orders. Browsers cannot add headers to a WebSocket, so the CLIENT_KEY is sent as ?key= in the connection URL and can be seen in browser developer tools while connected. It is retrieved from the encrypted Google-account vault after login and held in page memory only while connected. It is never included in dashboard snapshots.</div>
 <label>Worker WebSocket URL</label><input id="lvUrl">
-<label>CLIENT_KEY (enter each time you connect)</label><div style="display:flex;gap:6px"><input id="lvKey" style="min-width:0" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false"><button id="lvShow" style="width:auto">Show</button></div>
 <label>Feed mode</label><select id="lvMode"><option value="full">full (OHLC, volume, bid/ask, depth)</option><option value="ltpc">ltpc (price and previous close only)</option></select>
 <label>Mark data STALE after N seconds without a valid tick</label><input id="lvStale" type="number">
 <p><button class="g" id="lvConn">Connect</button> <button class="r" id="lvDisc">Disconnect</button></p>
@@ -856,7 +854,7 @@ function indCalc(L){const n=L.length,cl=L.map(c=>c.c),r={n,txt:[],e9:null,e21:nu
 /* ---------- UI shell: themes, navigation, settings sheet (display preferences only; never secrets) ---------- */
 const UI={theme:'midnight',density:'comfortable',anim:'on',view:'dash',topN:10,sig:'ALL',ctf:'1',cstyle:'candle',grid:true,csym:'NIFTY',ai:{prov:'',model:'',lang:'hi',detail:'standard',auto:'0',timeout:30},sx:'ALL',pat:'ANY',minVol:0,ind:{ema:false,vwap:false,rsi:false,macd:false,atr:false},cross:true,auto:true,bn:false,chartKey:'',prev:'dash'};
 const IC={dash:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>',vt:'<svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>',scan:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>',trades:'<svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',chat:'<svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5H5l-3 2 1.2-4.6A8.4 8.4 0 1 1 21 11.5z"/></svg>',set:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>'};
-const NAV=[['dash','Dashboard','t-dash'],['vt','Visual Trades','t-vt'],['scan','Scanner','t-scan'],['trades','Trades','t-hist'],['chat','Chat','t-chat'],['set','More','t-set']];
+const NAV=[['dash','Home','t-dash'],['vt','Visual Trades','t-vt'],['scan','Scanner','t-scan'],['trades','Trades','t-hist'],['chat','Chat','t-chat'],['set','More','t-set']];
 const THEMES=[['midnight','Midnight Dark'],['deep','Deep Black'],['navy','Navy Blue'],['light','Light Mode'],['custom','Custom Theme']],CATS=[['api','API'],['ai','AI'],['risk','Risk'],['scan','Scanner'],['chart','Chart'],['paper','Paper'],['notif','Alerts'],['app','App']];
 function uiSave(){try{const o={...UI};delete o.prev;delete o.cur;delete o.cat;localStorage.setItem('paperbot_ui',JSON.stringify(o))}catch(e){}}
 function uiLoad(){let j={};try{j=JSON.parse(localStorage.getItem('paperbot_ui'))||{}}catch(e){}
@@ -868,7 +866,8 @@ function uiLoad(){let j={};try{j=JSON.parse(localStorage.getItem('paperbot_ui'))
  if(!['ALL','NSE','BSE'].includes(UI.sx))UI.sx='ALL';if(!['ANY','breakout','reversal','momentum'].includes(UI.pat))UI.pat='ANY';if(!(typeof UI.minVol==='number'&&isFinite(UI.minVol)&&UI.minVol>=0))UI.minVol=0;
  const gi=j.ind&&typeof j.ind==='object'?j.ind:{};UI.ind={ema:!!gi.ema,vwap:!!gi.vwap,rsi:!!gi.rsi,macd:!!gi.macd,atr:!!gi.atr}}
 function applyUI(){const r=document.documentElement;if(r&&r.setAttribute){r.setAttribute('data-theme',UI.theme);r.setAttribute('data-density',UI.density);r.setAttribute('data-anim',UI.anim)}ctApply()}
-function go(v){const n=NAV.find(x=>x[0]===v)||NAV[0],sec=n[2];if(n[0]!=='set')UI.prev=n[0];UI.cur=n[0];
+const PAGE_STACK=[];
+function go(v,opts={}){const n=NAV.find(x=>x[0]===v)||NAV[0],sec=n[2];if(!opts.back&&UI.cur&&UI.cur!==n[0])PAGE_STACK.push(UI.cur);if(n[0]!=='set')UI.prev=n[0];UI.cur=n[0];
  document.querySelectorAll('section').forEach(e=>e.classList.toggle('a',e.id===sec));$('#t-set').classList.toggle('sheet',n[0]==='set');
  document.querySelectorAll('[data-v]:not(button)').forEach(e=>{e.hidden=!e.dataset.v.split(' ').includes(n[0])});
  document.querySelectorAll('#bnav button,#side button').forEach(b=>b.classList.toggle('a',b.dataset.v===n[0]));
@@ -882,7 +881,7 @@ function uiInit(){uiLoad();applyUI();
  const set=(id,v)=>{$(id).value=v};set('#uiTheme',UI.theme);set('#uiDens',UI.density);set('#uiAnim',UI.anim);set('#uiView',UI.view);set('#chTf',UI.ctf);set('#chStyle',UI.cstyle);set('#chGrid',UI.grid?'1':'0');set('#chSym',UI.csym);
  set('#aiProv',UI.ai.prov);set('#aiModel',UI.ai.model);set('#aiLang',UI.ai.lang);set('#aiDet',UI.ai.detail);set('#aiAuto',UI.ai.auto);set('#aiTo',UI.ai.timeout);set('#ctf',UI.ctf);set('#csym',UI.csym);
  $('#aiSt').textContent='AI backend: not connected (nothing is connected unless your backend reports it).';
- $('#bnav').onclick=$('#side').onclick=e=>{const b=e.target.closest&&e.target.closest('[data-v]'),v=b&&b.dataset.v;if(v)go(v)};$('#setTabs').onclick=e=>{const c=e.target.dataset&&e.target.dataset.c;if(c)setCat(c)};
+ $('#bnav').onclick=$('#side').onclick=e=>{const b=e.target.closest&&e.target.closest('[data-v]'),v=b&&b.dataset.v;if(v)go(v)};$('#navBack').onclick=()=>{const prev=PAGE_STACK.pop()||'dash';go(prev,{back:true})};$('#setTabs').onclick=e=>{const c=e.target.dataset&&e.target.dataset.c;if(c)setCat(c)};
  $('#setClose').onclick=()=>go(UI.prev||'dash');
  const menu=()=>{$('#kmenu').innerHTML='<button data-a="set">⚙ Settings</button><button data-a="theme">🎨 Theme: '+THEMES.find(t=>t[0]===UI.theme)[1]+' (tap to change)</button><button data-a="live">📡 Live data connection</button>'};
  $('#kebab').onclick=e=>{e.stopPropagation();menu();$('#kmenu').hidden=!$('#kmenu').hidden};
@@ -1151,6 +1150,7 @@ log('Page loaded. PAPER only. Google Login is required for the shared Central Pa
    status('Cloud Sync connected · latest saved data loaded.');
   }else{cloudVersion=0;await api('/api/cloud/snapshot','PUT',{version:0,snapshot:localSnapshot()});cloudVersion=1;status('पहली Cloud backup बन गई।');}
   $id('cloudAuthGate').hidden=true;$id('cloudAccountBar').hidden=false;$id('cloudAccountEmail').textContent='Google account connected';
+  await loadSavedClientKey();
   installStorageWatch();
   if(window.__aiBoatCentralLogin) await window.__aiBoatCentralLogin(token);
  }
@@ -1223,8 +1223,11 @@ log('Page loaded. PAPER only. Google Login is required for the shared Central Pa
   console.error('[AI-BOAT unhandled rejection]',e.reason);
   status('Async Login error: '+m);
  });
- $id('cloudLogout').addEventListener('click',()=>{idToken='';sessionStorage.removeItem('aiBoatGoogleIdToken');conflict=false;clearTimeout(syncTimer);if(window.__aiBoatCentralLogout)window.__aiBoatCentralLogout();$id('cloudAccountBar').hidden=true;$id('cloudAuthGate').hidden=false;status('Logout हो गया। Cloud data सुरक्षित है; दोबारा Login करें।')});
- $id('cloudClearAll').addEventListener('click',async()=>{if(!idToken||!confirm('सावधान: Cloud और इस फोन का Paper Trading + Dashboard synced data हमेशा के लिए मिट जाएगा। क्या Clear All करना है?'))return;try{await api('/api/paper/command','POST',{commandId:'clear_'+crypto.randomUUID().replace(/-/g,''),op:'clear_all'});await api('/api/cloud/clear','DELETE');suppressSync=true;for(const k of KEYS)localStorage.removeItem(k);localStorage.removeItem('paperbot_v1');status('Cloud और Central Paper data cleared. Dashboard reload हो रहा है…');setTimeout(()=>location.reload(),500)}catch(e){status('Clear All नहीं हुआ: '+e.message)}});
+ async function loadSavedClientKey(){const st=$id('lvKeyStatus');try{const r=await api('/api/user/client-key');if(r.saved&&typeof r.clientKey==='string'){const f=$id('lvKey');if(f)f.value=r.clientKey; if(typeof LV!=='undefined')LV.key=r.clientKey;if(st)st.textContent='CLIENT_KEY इस Google account से सुरक्षित रूप में restore हो गई।';}else{if(st)st.textContent='इस Google account में अभी CLIENT_KEY सेव नहीं है। एक बार डालकर Save करें।';}}catch(e){if(st)st.textContent='Saved CLIENT_KEY लोड नहीं हुई: '+e.message;}}
+ $id('lvKeySave').addEventListener('click',async()=>{const key=String($id('lvKey').value||'').trim(),st=$id('lvKeyStatus');if(key.length<16||key.length>512){if(st)st.textContent='CLIENT_KEY कम-से-कम 16 और अधिकतम 512 characters की होनी चाहिए।';return;}try{await api('/api/user/client-key','PUT',{clientKey:key});if(typeof LV!=='undefined')LV.key=key;if(st)st.textContent='CLIENT_KEY आपके Google account में encrypted रूप से सेव हो गई।';}catch(e){if(st)st.textContent='Save नहीं हुआ: '+e.message;}});
+ $id('lvKeyDelete').addEventListener('click',async()=>{if(!confirm('इस Google account से saved CLIENT_KEY हटानी है?'))return;const st=$id('lvKeyStatus');try{await api('/api/user/client-key','DELETE');if(typeof LV!=='undefined')LV.key='';$id('lvKey').value='';if(st)st.textContent='Saved CLIENT_KEY हटा दी गई।';}catch(e){if(st)st.textContent='Delete नहीं हुआ: '+e.message;}});
+ $id('cloudLogout').addEventListener('click',()=>{idToken='';sessionStorage.removeItem('aiBoatGoogleIdToken');conflict=false;clearTimeout(syncTimer);if(typeof LV!=='undefined')LV.key='';if($id('lvKey'))$id('lvKey').value='';if(window.__aiBoatCentralLogout)window.__aiBoatCentralLogout();$id('cloudAccountBar').hidden=true;$id('cloudAuthGate').hidden=false;status('Logout हो गया। Cloud data सुरक्षित है; दोबारा Login करें।')});
+ $id('cloudClearAll').addEventListener('click',async()=>{if(!idToken||!confirm('सावधान: Cloud और इस फोन का Paper Trading + Dashboard synced data हमेशा के लिए मिट जाएगा। क्या Clear All करना है?'))return;try{await api('/api/paper/command','POST',{commandId:'clear_'+crypto.randomUUID().replace(/-/g,''),op:'clear_all'});await api('/api/cloud/clear','DELETE');await api('/api/user/client-key','DELETE');if(typeof LV!=='undefined')LV.key='';suppressSync=true;for(const k of KEYS)localStorage.removeItem(k);localStorage.removeItem('paperbot_v1');status('Cloud और Central Paper data cleared. Dashboard reload हो रहा है…');setTimeout(()=>location.reload(),500)}catch(e){status('Clear All नहीं हुआ: '+e.message)}});
  const savedSessionToken=sessionStorage.getItem('aiBoatGoogleIdToken')||'';
  if(savedSessionToken){startCloud(savedSessionToken).catch(e=>{sessionStorage.removeItem('aiBoatGoogleIdToken');idToken='';status('Saved Google session expired or invalid: '+(e&&e.message||String(e))+' · दोबारा Google Login करें।');loadGIS();});}
  else loadGIS();
