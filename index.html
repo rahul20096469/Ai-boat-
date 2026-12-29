@@ -252,6 +252,8 @@ const today=()=>{const d=ist();return d.getFullYear()+'-'+String(d.getMonth()+1)
 const DEF=()=>({cap:10000,risk:.5,dl:2,mp:3,mt:5,slT:'atr',slV:1.5,tpT:'rr',tpV:2,rr:2,trail:true,pp:true,te:true,tmax:2,mcl:3,cool:5,mexp:60,sq:'15:15',wa:true});
 function fresh(){const C0=DEF().cap;return{avail:C0,start:C0,realized:0,pos:[],hist:[],day:today(),dayStart:C0,dayPnl:0,dayN:0,running:false,paused:false,style:'auto',tf:1,logs:[],limit:false,cfg:DEF(),apis:[],lastRep:'',mk:''}}
 let S=(()=>{try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.pos)return Object.assign(fresh(),j,{cfg:Object.assign(DEF(),j.cfg||{})})}catch(e){}return fresh()})();
+try{const sp=JSON.parse(localStorage.getItem('aiBoatSharedPrefs')||'{}');if(['auto','scalp','intraday'].includes(sp.strategy))S.style=sp.strategy;if([1,5,15].includes(Number(sp.timeframe)))S.tf=Number(sp.timeframe)}catch(_){}
+const saveSharedPrefs=()=>{try{localStorage.setItem('aiBoatSharedPrefs',JSON.stringify({strategy:S.style,timeframe:S.tf}))}catch(_){}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 migrate();save();
 function log(m,t){if(typeof nt==='function'&&['t','up','dn','e'].includes(t))nt(m,t);S.logs.unshift({t:Date.now(),m,k:t||''});S.logs=S.logs.slice(0,80);save()}
@@ -434,8 +436,8 @@ function wa(t){if(!t.trim())return;const r=cmd(t);$('#waOut').innerHTML+=`<div c
 /* ---------- wiring ---------- */
 
 $('#bStart').onclick=()=>wa('START');$('#bPause').onclick=()=>wa(S.paused?'RESUME':'PAUSE');$('#bStop').onclick=()=>wa('STOP');
-$('#sty').onchange=e=>{S.style=e.target.value;save();render()};
-$('#tf').onchange=e=>{S.tf=TFOK.includes(+e.target.value)?+e.target.value:1;save();log('Candle timeframe set to '+S.tf+' min (open positions keep their own)');render()};
+$('#sty').onchange=e=>{S.style=['auto','scalp','intraday'].includes(e.target.value)?e.target.value:'auto';save();saveSharedPrefs();if(window.__aiBoatConfigure)window.__aiBoatConfigure({strategy:S.style}).catch(x=>console.error('Strategy sync failed',x));render()};
+$('#tf').onchange=e=>{S.tf=TFOK.includes(+e.target.value)?+e.target.value:1;save();saveSharedPrefs();if(window.__aiBoatConfigure)window.__aiBoatConfigure({timeframe:S.tf}).catch(x=>console.error('Timeframe sync failed',x));log('Candle timeframe set to '+S.tf+' min (open positions keep their own)');render()};
 $('#csym').innerHTML=[...IX,...SY].map(a=>`<option>${a[0]}</option>`).join('');$('#csym').onchange=()=>{UI.chartKey='';chart()};$('#csrc').onchange=chart;$('#ctf').onchange=chart;
 $('#pos').onclick=e=>{const id=e.target.dataset.x;if(id){const p=S.pos.find(x=>x.id==id);if(p)manualExit(p);render()}};
 $('#reset').onclick=()=>{if(prompt('This deletes ALL paper trades and history. Type RESET to confirm')==='RESET'){const c=S.cfg,a=S.apis,lg=S.legacy;S=fresh();S.cfg=c;S.apis=a;S.ver=2;S.legacy=lg;S.avail=S.start=S.dayStart=c.cap;save();location.reload()}};
@@ -584,7 +586,7 @@ function lvOpen(){const g=++LV.gen;lvClear();let ws;
  ws.onopen=()=>{if(LV.gen!==g)return;clearTimeout(LV.ot);LV.lastMsg=Date.now();LV.hb=setInterval(()=>lvBeat(g),20000);LV.sc=setInterval(lvStaleCheck,5000);lvSet('CONNECTED','');ceBreak();lvSync(true)};
  ws.onmessage=ev=>{if(LV.gen===g)lvMsg(ev.data)};
  ws.onerror=()=>{if(LV.gen===g)LV.err=LV.err||'socket error (wrong URL or CLIENT_KEY?)'};
- ws.onclose=ev=>{if(LV.gen!==g)return;lvClear();LV.ws=null;LV.sent.clear();if(LV.manual)return lvSet('DISCONNECTED');lvRetry(ev&&ev.code)}}
+ ws.onclose=ev=>{if(LV.gen!==g)return;LV.err='WebSocket close · code '+(ev&&ev.code||'?')+' · '+String(ev&&ev.reason||'no reason').slice(0,100)+(ev&&ev.wasClean?' · clean':' · unclean');lvClear();LV.ws=null;LV.sent.clear();if(LV.manual)return lvSet('DISCONNECTED');lvRetry(ev&&ev.code)}}
 function lvRetry(code){LV.attempt++;
  if(LV.attempt>8)return lvSet('ERROR','Stopped after 8 failed attempts. Check the URL and CLIENT_KEY, then press Connect.');
  const d=Math.min(60000,1000*2**LV.attempt)*(0.8+Math.random()*0.4),g=LV.gen;LV.nextAt=Date.now()+d;
@@ -1105,18 +1107,21 @@ log('Page loaded. PAPER only. Google Login is required for the shared Central Pa
  const $=s=>document.querySelector(s),rid=()=>('c_'+crypto.randomUUID().replace(/-/g,''));
  const hash=async s=>'sig_'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))).slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');
  async function api(path,method='GET',body){const r=await fetch(WORKER+path,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok){const e=Error(j.error||('HTTP '+r.status));e.status=r.status;throw e}return j}
- function apply(st){if(!st)return;S.avail=st.avail;S.start=st.cfg.capital;S.dayStart=st.dayStart;S.dayN=st.dayN;S.day=st.day;S.running=st.running;S.paused=st.paused;S.cfg.mp=st.cfg.maxPositions;S.cfg.mt=st.cfg.maxTrades;S.cfg.risk=st.cfg.riskPct;S.cfg.dl=st.cfg.maxDailyLossPct;S.cfg.cap=st.cfg.capital;S.cfg.mcl=st.cfg.maxConsecutiveLosses;S.cfg.cool=st.cfg.cooldownMinutes;S.cfg.mexp=st.cfg.maxExposurePct;S.cfg.pp=st.cfg.trailingEnabled;S.cfg.te=!!st.cfg.targetExtensionEnabled;S.cfg.tmax=Number(st.cfg.maxTargetExtensions)||0;S.cfg.sq=st.squareOff||'15:15';
+ function apply(st){if(!st)return;S.avail=st.avail;S.start=st.cfg.capital;S.dayStart=st.dayStart;S.dayN=st.dayN;S.day=st.day;S.running=st.running;S.paused=st.paused;S.cfg.mp=st.cfg.maxPositions;S.cfg.mt=st.cfg.maxTrades;S.cfg.risk=st.cfg.riskPct;S.cfg.dl=st.cfg.maxDailyLossPct;S.cfg.cap=st.cfg.capital;S.cfg.mcl=st.cfg.maxConsecutiveLosses;S.cfg.cool=st.cfg.cooldownMinutes;S.cfg.mexp=st.cfg.maxExposurePct;S.cfg.pp=st.cfg.trailingEnabled;S.cfg.te=!!st.cfg.targetExtensionEnabled;S.cfg.tmax=Number(st.cfg.maxTargetExtensions)||0;S.cfg.sq=st.squareOff||'15:15';if(['auto','scalp','intraday'].includes(st.cfg.strategy))S.style=st.cfg.strategy;if([1,5,15].includes(Number(st.cfg.timeframe)))S.tf=Number(st.cfg.timeframe);const sty=$('#sty'),tf=$('#tf');if(sty)sty.value=S.style;if(tf)tf.value=String(S.tf);saveSharedPrefs();save();
   S.pos=(st.positions||[]).map(p=>({id:p.id,key:p.key,s:p.symbol,src:'LIVE_PAPER',side:p.side,dir:p.dir,qty:p.qty,entry:p.entry,sl:p.sl,tp:p.target,not:p.notional,t:p.openedAt,tt:p.lastAt||null,sty:'central',tr:p.trail?1:0,trailed:!!p.trail,tf:S.tf,sigT:0,why:p.reason||'',last:p.last,lastT:p.lastAt||0,ext:p.ext||0,lastExtensionReason:p.lastExtensionReason||'',manual:false}));
   S.hist=(st.history||[]).map(p=>({s:p.symbol,key:p.key,src:'LIVE_PAPER',side:p.side,qty:p.qty,entry:p.entry,exit:p.exit,gross:p.gross,cost:p.cost||0,net:p.net,sl:p.sl,tp:p.target,why:p.reason,sig:p.reason,t0:p.openedAt,t1:p.closedAt,tt0:p.lastAt||null,tt1:null,day:p.day||st.day,sty:'central',tf:S.tf}));S.realized=S.hist.reduce((a,x)=>a+(x.net||0),0);[['cRisk',S.cfg.risk],['cDl',S.cfg.dl],['cMcl',S.cfg.mcl],['cCool',S.cfg.cool],['cMexp',S.cfg.mexp],['cTrail',S.cfg.pp?'1':'0'],['cTe',S.cfg.te?'1':'0'],['cTmax',S.cfg.tmax],['cSq',S.cfg.sq]].forEach(([id,v])=>{const e=$('#'+id);if(e)e.value=v});if(typeof paperLoad==='function')paperLoad();if(typeof lvSync==='function')lvSync();render();if(typeof hist==='function')hist();if(typeof vtRender==='function')vtRender();
  }
- async function command(op,extra={}){if(!token)throw Error('Google Login required');return api('/api/paper/command','POST',{commandId:rid(),op,...extra})}
- async function connect(){if(!token)return;try{const r=await api('/api/paper/state');apply(r.state);const chat=await api('/api/paper/chat');CHT.msgs=(chat.messages||[]).map(x=>({r:x.role==='user'?'user':'system',m:x.text,t:x.at}));CHT.state='loading';CHT.sig='';chatRender();const t=await api('/api/paper/ws-ticket','POST',{});const url=WORKER.replace(/^http/,'ws')+'/api/paper/ws?ticket='+encodeURIComponent(t.ticket);sock=new WebSocket(url);sock.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==='paper_state')apply(m.state);else if(m.type==='paper_chat'){CHT.msgs=(m.messages||[]).map(x=>({r:x.role==='user'?'user':'system',m:x.text,t:x.at}));CHT.state='connected';CHT.sig='';chatRender()}else if(m.type==='paper_tick'){for(const u of m.updates||[]){const p=S.pos.find(x=>x.id===u.id);if(p){p.last=u.last;p.lastT=u.lastAt;p.sl=u.sl;p.tp=u.target;p.trailed=!!u.trail;p.ext=u.ext||0;p.lastExtensionReason=u.lastExtensionReason||''}}render();if(typeof vtRender==='function')vtRender()}}catch(_){}};sock.onopen=()=>{ready=true;CHT.state='connected';CHT.sig='';chatRender();retry=0;const el=$('#cloudSyncStatus');if(el)el.textContent='Google Login · Central Paper Engine CONNECTED · सभी फोन साझा खाते से जुड़े हैं।'};sock.onclose=()=>{ready=false;CHT.state='disconnected';CHT.sig='';chatRender();if(token){const el=$('#cloudSyncStatus');if(el)el.textContent='Central Paper reconnecting…';setTimeout(connect,Math.min(15000,1000*Math.pow(2,Math.min(++retry,4))))}};sock.onerror=()=>{ready=false;CHT.state='disconnected';CHT.sig='';chatRender()};}catch(e){ready=false;CHT.state='disconnected';CHT.sig='';chatRender();const el=$('#cloudSyncStatus');if(el)el.textContent='Central Paper connection error: '+e.message;if(token&&e.status===401){token='';setTimeout(()=>location.reload(),800)}else if(token){setTimeout(connect,Math.min(15000,1000*Math.pow(2,Math.min(++retry,4))))}}}
- window.__aiBoatCentralLogin=async t=>{token=t;S.running=false;S.paused=true;await connect()};
+ async function command(op,extra={}){if(!token)throw Error('Google Login required');const r=await api('/api/paper/command','POST',{commandId:rid(),op,...extra});if(r.state)apply(r.state);return r}
+ async function connect(){if(!token)return;try{const r=await api('/api/paper/state');apply(r.state);const chat=await api('/api/paper/chat');CHT.msgs=(chat.messages||[]).map(x=>({r:x.role==='user'?'user':'system',m:x.text,t:x.at}));CHT.state='loading';CHT.sig='';chatRender();const t=await api('/api/paper/ws-ticket','POST',{});const url=WORKER.replace(/^http/,'ws')+'/api/paper/ws?ticket='+encodeURIComponent(t.ticket);sock=new WebSocket(url);sock.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==='paper_state')apply(m.state);else if(m.type==='paper_chat'){CHT.msgs=(m.messages||[]).map(x=>({r:x.role==='user'?'user':'system',m:x.text,t:x.at}));CHT.state='connected';CHT.sig='';chatRender()}else if(m.type==='paper_tick'){for(const u of m.updates||[]){const p=S.pos.find(x=>x.id===u.id);if(p){p.last=u.last;p.lastT=u.lastAt;p.sl=u.sl;p.tp=u.target;p.trailed=!!u.trail;p.ext=u.ext||0;p.lastExtensionReason=u.lastExtensionReason||''}}render();if(typeof vtRender==='function')vtRender()}}catch(_){}};sock.onopen=()=>{ready=true;CHT.state='connected';CHT.sig='';chatRender();retry=0;const el=$('#cloudSyncStatus');if(el)el.textContent='Google Login · Central Paper Engine CONNECTED · सभी फोन साझा खाते से जुड़े हैं।'};sock.onclose=()=>{ready=false;CHT.state='disconnected';CHT.sig='';chatRender();if(token){const el=$('#cloudSyncStatus');if(el)el.textContent='Central Paper reconnecting…';setTimeout(connect,Math.min(15000,1000*Math.pow(2,Math.min(++retry,4))))}};sock.onerror=()=>{ready=false;CHT.state='disconnected';CHT.sig='';chatRender()};}catch(e){ready=false;CHT.state='disconnected';CHT.sig='';chatRender();const el=$('#cloudSyncStatus');if(el)el.textContent='Central Paper connection error: '+e.message;if(token&&e.status===401){token='';if(window.__aiBoatRequestReauth)window.__aiBoatRequestReauth('Paper Engine session expired')}else if(token){setTimeout(connect,Math.min(15000,1000*Math.pow(2,Math.min(++retry,4))))}}}
+ window.__aiBoatCentralLogin=async t=>{token=t;await connect()};
+ window.__aiBoatCentralCommand=async op=>{const r=await command(op);return r.state};
  window.__aiBoatCentralLogout=()=>{token='';ready=false;CHT.state='disconnected';CHT.sig='';chatRender();if(sock){sock.onclose=null;sock.close();sock=null}S.running=false;S.paused=true};
  window.__aiBoatConfigure=async config=>{const r=await command('configure',{config});apply(r.state);return r};
  window.__aiBoatChatSend=async message=>{if(!token||!ready)throw Error('Shared Chat is not connected');const r=await api('/api/paper/chat','POST',{clientMessageId:rid(),message});CHT.msgs=(r.messages||[]).map(x=>({r:x.role==='user'?'user':'system',m:x.text,t:x.at}));CHT.sig='';chatRender();return r};
  window.__aiBoatChatClear=async()=>{if(!token||!ready)throw Error('Shared Chat is not connected');const r=await api('/api/paper/chat','DELETE');CHT.msgs=[];CHT.sig='';chatRender();return r};
  const sendChat=async()=>{const input=$('#chIn'),message=input.value.trim();if(!message)return;input.disabled=true;$('#chSend').disabled=true;try{await window.__aiBoatChatSend(message);input.value=''}catch(e){alert('Shared Chat: '+e.message)}finally{input.disabled=!ready;$('#chSend').disabled=!ready;input.focus()}};
+ const oldWa=wa;wa=function(t){const c=String(t||'').trim().toUpperCase();if(['START','STOP','PAUSE','RESUME'].includes(c)){const op=c==='RESUME'?'start':c.toLowerCase();window.__aiBoatCentralCommand(op).then(()=>{const out=$('#waOut');if(out)out.innerHTML+=`<div class="wa u">${esc(c)}</div><div class="wa">Central Paper: ${esc(c)} accepted on all devices.</div>`}).catch(e=>alert('Central Paper '+c+' failed: '+e.message));if($('#waIn'))$('#waIn').value='';return}return oldWa(t)};
+ $('#bStart').onclick=()=>window.__aiBoatCentralCommand('start').catch(e=>alert('Start failed: '+e.message));$('#bPause').onclick=()=>window.__aiBoatCentralCommand(S.paused?'start':'pause').catch(e=>alert('Pause failed: '+e.message));$('#bStop').onclick=()=>window.__aiBoatCentralCommand('stop').catch(e=>alert('Stop failed: '+e.message));
  $('#chSend').onclick=sendChat;$('#chIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});$('#chClr').onclick=async()=>{if(!confirm('इस Google account के सभी फोन से साझा Chat history साफ करनी है?'))return;try{await window.__aiBoatChatClear()}catch(e){alert('Chat clear नहीं हुआ: '+e.message)}};
  const oldCmd=cmd;cmd=function(t){const c=String(t||'').trim().toUpperCase();if(['START','RESUME','PAUSE','STOP'].includes(c)){const op=c==='RESUME'?'start':c.toLowerCase();command(op).then(r=>apply(r.state)).catch(e=>alert('Central Paper: '+e.message));return c==='STOP'?'नए trades बंद। Existing positions server पर manage होते रहेंगे.':'Central Paper command भेज दिया गया।';}return oldCmd(t)};
  open=async function(a,o){if(!token){const el=$('#cloudSyncStatus');if(el&&!el.textContent.includes('Google'))el.textContent='Google Login के बाद Paper Trading शुरू होगा।';return;}const q=qtyFor(a),c=o&&o.c&&o.c[o.c.length-1];if(q<1||!o||!o.key||!c)return;const side=a.dir>0?'BUY':'SELL',commandId=await hash(o.key+'|'+o.tf+'|'+c.t+'|'+side);api('/api/paper/command','POST',{commandId,op:'open',position:{key:o.key,symbol:a.s,side,qty:q,entry:a.entry,sl:a.sl,target:a.tp,notional:q*a.entry,reason:reasonOf(a)}}).then(r=>{apply(r.state);if(a.manual){const el=$('#scMsg');if(el)el.textContent='Central Paper accepted: '+side+' '+a.s+' opened for all devices.'}}).catch(e=>{const el=$('#scMsg');if(el)el.textContent='Central Paper rejected: '+e.message});};
@@ -1137,13 +1142,16 @@ log('Page loaded. PAPER only. Google Login is required for the shared Central Pa
  'use strict';
  const CLOUD_WORKER='https://ai-boat.vikassingh16245.workers.dev';
  const GOOGLE_CLIENT_ID='669898235183-6n5k7jn61chbk8f7voem3absakvitehi.apps.googleusercontent.com';
- const KEYS=['paperbot_lv','paperbot_cs','paperbot_hs','paperbot_ui','ab_recent','ab_custom_theme','paperbot_cal','paperbot_livecfg'];
- let idToken='',cloudVersion=0,syncTimer=0,syncBusy=false,syncQueued=false,conflict=false,suppressSync=false;
+ const KEYS=['aiBoatSharedPrefs','paperbot_lv','paperbot_cs','paperbot_hs','paperbot_ui','paperbot_set','ab_recent','ab_custom_theme','paperbot_cal','paperbot_livecfg','paperbot_chat'];
+ let idToken='',cloudVersion=0,syncTimer=0,syncBusy=false,syncQueued=false,conflict=false,suppressSync=false,pullTimer=0;const dirtyKeys=new Set();
  const $id=id=>document.getElementById(id),status=t=>{const e=$id('cloudSyncStatus');if(e)e.textContent=t};
- function localSnapshot(){const o={};for(const k of KEYS){const v=localStorage.getItem(k);if(v!==null){try{o[k]=JSON.parse(v)}catch(_){o[k]=v}}}return o}
- function applySnapshot(o){let changed=false;for(const k of KEYS){const has=Object.prototype.hasOwnProperty.call(o||{},k),old=localStorage.getItem(k),next=has?JSON.stringify(o[k]):null;if(old!==next){changed=true;if(has)localStorage.setItem(k,next);else localStorage.removeItem(k)}}return changed}
+ function localSnapshot(){const o={};for(const k of KEYS){const v=localStorage.getItem(k);if(v===null){if(dirtyKeys.has(k))o[k]=null;}else{try{o[k]=JSON.parse(v)}catch(_){o[k]=v}}}return o}
+ function applySnapshot(o,skipDirty=false){let changed=false;const prior=suppressSync;suppressSync=true;try{for(const k of KEYS){if(skipDirty&&dirtyKeys.has(k))continue;const has=Object.prototype.hasOwnProperty.call(o||{},k),old=localStorage.getItem(k),next=has&&o[k]!==null?JSON.stringify(o[k]):null;if(old!==next){changed=true;if(next===null)localStorage.removeItem(k);else localStorage.setItem(k,next)}}}finally{suppressSync=prior}return changed}
  async function api(path,method='GET',body){const r=await fetch(CLOUD_WORKER+path,{method,headers:{Authorization:'Bearer '+idToken,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));e.status=r.status;e.code=j.code||'';e.conflict=!!j.conflict;throw e}return j}
- async function startCloud(token){idToken=token;sessionStorage.setItem('aiBoatGoogleIdToken',token);status('Google account verify हो रहा है…');
+ function tokenExp(t){try{const p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(p)).exp||0}catch(_){return 0}}
+ function requestReauth(reason){idToken='';status((reason||'Google session refresh')+' · Google account दोबारा verify हो रहा है…');loadGIS(true);try{if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.prompt()}catch(_){}}
+ window.__aiBoatRequestReauth=requestReauth;
+ async function startCloud(token){idToken=token;sessionStorage.setItem('aiBoatGoogleIdToken',token);localStorage.setItem('aiBoatHadLogin','1');status('Google account verify हो रहा है…');
   await api('/api/auth/google','POST',{});
   const remote=await api('/api/cloud/snapshot');
   if(remote.exists){cloudVersion=remote.version||0;const changed=applySnapshot(remote.snapshot||{});if(changed){status('Cloud data इस फोन में restore हो गया। Dashboard reload हो रहा है…');setTimeout(()=>location.reload(),500);return}
@@ -1151,19 +1159,24 @@ log('Page loaded. PAPER only. Google Login is required for the shared Central Pa
   }else{cloudVersion=0;await api('/api/cloud/snapshot','PUT',{version:0,snapshot:localSnapshot()});cloudVersion=1;status('पहली Cloud backup बन गई।');}
   $id('cloudAuthGate').hidden=true;$id('cloudAccountBar').hidden=false;$id('cloudAccountEmail').textContent='Google account connected';
   await loadSavedClientKey();
-  installStorageWatch();
+  installStorageWatch();startCloudPolling();
   if(window.__aiBoatCentralLogin) await window.__aiBoatCentralLogin(token);
  }
- async function saveCloud(){if(!idToken||conflict||syncBusy)return;if(syncQueued){syncQueued=false}syncBusy=true;try{const r=await api('/api/cloud/snapshot','PUT',{version:cloudVersion,snapshot:localSnapshot()});cloudVersion=r.version;status('Cloud Sync saved · '+new Date(r.updated_at).toLocaleTimeString('en-IN'));}catch(e){if(e.conflict){conflict=true;status('Sync paused: दूसरे फोन पर नया बदलाव हुआ है। डेटा overwrite नहीं किया गया। Refresh करके फिर Google Login करें।')}else status('Cloud Sync error: '+e.message)}finally{syncBusy=false;if(syncQueued&&!conflict){syncQueued=false;scheduleSave()}}}
- function scheduleSave(){if(!idToken||conflict)return;syncQueued=true;clearTimeout(syncTimer);syncTimer=setTimeout(saveCloud,1200)}
- let watched=false;function installStorageWatch(){if(watched)return;watched=true;const set=Storage.prototype.setItem,remove=Storage.prototype.removeItem;Storage.prototype.setItem=function(k,v){const r=set.call(this,k,v);if(this===localStorage&&KEYS.includes(String(k))&&!suppressSync)scheduleSave();return r};Storage.prototype.removeItem=function(k){const r=remove.call(this,k);if(this===localStorage&&KEYS.includes(String(k))&&!suppressSync)scheduleSave();return r};}
+ async function saveCloud(){if(!idToken||conflict||syncBusy)return;if(syncQueued)syncQueued=false;syncBusy=true;try{let r;try{r=await api('/api/cloud/snapshot','PUT',{version:cloudVersion,snapshot:localSnapshot()})}catch(e){if(!e.conflict&&e.status!==409)throw e;const remote=await api('/api/cloud/snapshot');cloudVersion=Number(remote.version)||0;const merged={...(remote.snapshot||{}),...localSnapshot()};r=await api('/api/cloud/snapshot','PUT',{version:cloudVersion,snapshot:merged});}cloudVersion=r.version;dirtyKeys.clear();status('Cloud Settings Sync · '+new Date(r.updated_at).toLocaleTimeString('en-IN'));}catch(e){status('Cloud Sync error: '+e.message)}finally{syncBusy=false;if(syncQueued)scheduleSave()}}
+ function scheduleSave(){if(!idToken||conflict)return;syncQueued=true;clearTimeout(syncTimer);syncTimer=setTimeout(saveCloud,250)}
+ let watched=false;function installStorageWatch(){if(watched)return;watched=true;const set=Storage.prototype.setItem,remove=Storage.prototype.removeItem;Storage.prototype.setItem=function(k,v){const r=set.call(this,k,v);if(this===localStorage&&KEYS.includes(String(k))&&!suppressSync){dirtyKeys.add(String(k));scheduleSave()}return r};Storage.prototype.removeItem=function(k){const r=remove.call(this,k);if(this===localStorage&&KEYS.includes(String(k))&&!suppressSync){dirtyKeys.add(String(k));scheduleSave()}return r};}
+ async function pullCloud(){if(!idToken||syncBusy||dirtyKeys.size)return;try{const r=await api('/api/cloud/snapshot');if(r.exists&&Number(r.version||0)>cloudVersion){const changed=applySnapshot(r.snapshot||{},true);cloudVersion=Number(r.version)||cloudVersion;if(changed){status('दूसरे फोन की Settings अपडेट हो गईं।');}}}catch(e){if(e.status===401)requestReauth('Cloud session expired');}}
+ function startCloudPolling(){clearInterval(pullTimer);pullTimer=setInterval(pullCloud,2000);}
  function googleReady(){
   if(!window.google||!google.accounts||!google.accounts.id)return false;
   try{
    google.accounts.id.initialize({
     client_id:GOOGLE_CLIENT_ID,
     ux_mode:'popup',
+    auto_select:true,
     use_fedcm_for_button:true,
+    use_fedcm_for_prompt:true,
+    itp_support:true,
     callback:async response=>{
      try{
       if(!response||!response.credential)throw new Error('Google ID token नहीं मिला।');
@@ -1181,7 +1194,8 @@ log('Page loaded. PAPER only. Google Login is required for the shared Central Pa
     text:'continue_with',width:280,
     click_listener:()=>status('Google Login button click मिला। अब Google account chooser का इंतज़ार…')
    });
-   status('Google Sign-In तैयार है। बटन दबाकर अकाउंट चुनें।');
+   status('Google Sign-In तैयार है।');
+   if(localStorage.getItem('aiBoatHadLogin')==='1'&&!idToken){try{google.accounts.id.prompt()}catch(_){}}
    return true;
   }catch(e){
    status('Google Sign-In initialization error: '+(e&&e.message||String(e)));
@@ -1189,7 +1203,7 @@ log('Page loaded. PAPER only. Google Login is required for the shared Central Pa
    return false;
   }
  }
- function loadGIS(){
+ function loadGIS(force=false){
   if(!GOOGLE_CLIENT_ID||GOOGLE_CLIENT_ID.startsWith('REPLACE_')){
    status('Google OAuth Client ID खाली या placeholder है।');return;
   }
@@ -1226,11 +1240,11 @@ log('Page loaded. PAPER only. Google Login is required for the shared Central Pa
  async function loadSavedClientKey(){const st=$id('lvKeyStatus');try{const r=await api('/api/user/client-key');if(r.saved&&typeof r.clientKey==='string'){const f=$id('lvKey');if(f)f.value=r.clientKey; if(typeof LV!=='undefined')LV.key=r.clientKey;if(st)st.textContent='CLIENT_KEY इस Google account से सुरक्षित रूप में restore हो गई।';}else{if(st)st.textContent='इस Google account में अभी CLIENT_KEY सेव नहीं है। एक बार डालकर Save करें।';}}catch(e){if(st)st.textContent='Saved CLIENT_KEY लोड नहीं हुई ['+(e.code||'HTTP_ERROR')+']: '+e.message;}}
  $id('lvKeySave').addEventListener('click',async()=>{const key=String($id('lvKey').value||'').trim(),st=$id('lvKeyStatus');if(key.length<16||key.length>512){if(st)st.textContent='CLIENT_KEY कम-से-कम 16 और अधिकतम 512 characters की होनी चाहिए।';return;}try{await api('/api/user/client-key','PUT',{clientKey:key});if(typeof LV!=='undefined')LV.key=key;if(st)st.textContent='CLIENT_KEY आपके Google account में encrypted रूप से सेव हो गई।';}catch(e){if(st)st.textContent='Save नहीं हुआ ['+(e.code||'HTTP_ERROR')+']: '+e.message;}});
  $id('lvKeyDelete').addEventListener('click',async()=>{if(!confirm('इस Google account से saved CLIENT_KEY हटानी है?'))return;const st=$id('lvKeyStatus');try{await api('/api/user/client-key','DELETE');if(typeof LV!=='undefined')LV.key='';$id('lvKey').value='';if(st)st.textContent='Saved CLIENT_KEY हटा दी गई।';}catch(e){if(st)st.textContent='Delete नहीं हुआ: '+e.message;}});
- $id('cloudLogout').addEventListener('click',()=>{idToken='';sessionStorage.removeItem('aiBoatGoogleIdToken');conflict=false;clearTimeout(syncTimer);if(typeof LV!=='undefined')LV.key='';if($id('lvKey'))$id('lvKey').value='';if(window.__aiBoatCentralLogout)window.__aiBoatCentralLogout();$id('cloudAccountBar').hidden=true;$id('cloudAuthGate').hidden=false;status('Logout हो गया। Cloud data सुरक्षित है; दोबारा Login करें।')});
+ $id('cloudLogout').addEventListener('click',()=>{idToken='';localStorage.removeItem('aiBoatHadLogin');clearInterval(pullTimer);sessionStorage.removeItem('aiBoatGoogleIdToken');conflict=false;clearTimeout(syncTimer);if(typeof LV!=='undefined')LV.key='';if($id('lvKey'))$id('lvKey').value='';if(window.__aiBoatCentralLogout)window.__aiBoatCentralLogout();$id('cloudAccountBar').hidden=true;$id('cloudAuthGate').hidden=false;status('Logout हो गया। Cloud data सुरक्षित है; दोबारा Login करें।')});
  $id('cloudClearAll').addEventListener('click',async()=>{if(!idToken||!confirm('सावधान: Cloud और इस फोन का Paper Trading + Dashboard synced data हमेशा के लिए मिट जाएगा। क्या Clear All करना है?'))return;try{await api('/api/paper/command','POST',{commandId:'clear_'+crypto.randomUUID().replace(/-/g,''),op:'clear_all'});await api('/api/cloud/clear','DELETE');await api('/api/user/client-key','DELETE');if(typeof LV!=='undefined')LV.key='';suppressSync=true;for(const k of KEYS)localStorage.removeItem(k);localStorage.removeItem('paperbot_v1');status('Cloud और Central Paper data cleared. Dashboard reload हो रहा है…');setTimeout(()=>location.reload(),500)}catch(e){status('Clear All नहीं हुआ: '+e.message)}});
  const savedSessionToken=sessionStorage.getItem('aiBoatGoogleIdToken')||'';
- if(savedSessionToken){startCloud(savedSessionToken).catch(e=>{sessionStorage.removeItem('aiBoatGoogleIdToken');idToken='';status('Saved Google session expired or invalid: '+(e&&e.message||String(e))+' · दोबारा Google Login करें।');loadGIS();});}
- else loadGIS();
+ if(savedSessionToken&&tokenExp(savedSessionToken)>Math.floor(Date.now()/1000)+45){startCloud(savedSessionToken).catch(e=>{sessionStorage.removeItem('aiBoatGoogleIdToken');idToken='';status('Saved Google session expired or invalid: '+(e&&e.message||String(e))+' · Google account verify करें।');loadGIS(true);});}
+ else {if(savedSessionToken)sessionStorage.removeItem('aiBoatGoogleIdToken');loadGIS(true);}
 })();
 /* ================= END GOOGLE LOGIN + CLOUD SYNC ================= */
 
